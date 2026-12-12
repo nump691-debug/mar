@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Марккоикер v1.1</title>
+<style>
+  body { margin: 0; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  .bg-0 { background: linear-gradient(160deg, #0f172a, #1e1b4b); }
+  .bg-1 { background: linear-gradient(160deg, #064e3b, #022c22); }
+  .bg-2 { background: linear-gradient(160deg, #450a0a, #7c2d12); }
+  .bg-3 { background: linear-gradient(160deg, #172554, #0c4a6e); }
+  .bg-4 { background: linear-gradient(160deg, #2e1065, #090d16); }
+  body.fever { box-shadow: inset 0 0 50px rgba(255, 61, 0, 0.9); }
+  .hd { text-align: center; padding: 10px 12px 8px; background: rgba(0,0,0,0.4); border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .tr { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 4px; gap: 4px; }
+  .rk { background: rgba(255,255,255,0.12); padding: 4px 9px; border-radius: 12px; color: #38bdf8; font-weight: bold; }
+  .ver { font-size: 10px; color: #94a3b8; font-weight: bold; }
+  .rt { background: rgba(234,179,8,0.15); padding: 4px 9px; border-radius: 12px; color: #fde047; font-weight: bold; }
+  .cr { color: #e879f9; font-weight: bold; }
+  .sc { font-size: 36px; font-weight: 900; color: #fde047; margin: 2px 0; }
+  .st { font-size: 12px; color: #cbd5e1; display: flex; justify-content: center; gap: 16px; }
+  .fc { margin-top: 6px; background: rgba(255,255,255,0.12); border-radius: 10px; height: 13px; position: relative; overflow: hidden; }
+  .fb { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.1s linear; }
+  .ft { position: absolute; inset: 0; font-size: 9px; font-weight: bold; line-height: 13px; text-shadow: 0 1px 2px #000; }
+  .ca { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+  .ult-btn { position: absolute; top: 10px; background: linear-gradient(90deg, #22c55e, #16a34a); border: 2px solid #fff; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; z-index: 5; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .ult-btn.cd { background: #334155; border-color: #64748b; color: #94a3b8; }
+  .turret { display: none; font-size: 32px; margin-bottom: -10px; z-index: 3; animation: bob 0.5s infinite alternate; }
+  @keyframes bob { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+  .laser { position: absolute; height: 4px; background: #4ade80; box-shadow: 0 0 8px #22c55e; transform-origin: 0 50%; pointer-events: none; z-index: 4; }
+  .cb { width: 175px; height: 175px; border-radius: 50%; border: 7px solid #fef08a; display: flex; flex-direction: column; justify-content: center; align-items: center; touch-action: manipulation; transition: transform 0.06s, box-shadow 0.3s; z-index: 2; }
+  .cb:active { transform: scale(0.9); }
+  .cb.shield { box-shadow: 0 0 35px #38bdf8, inset 0 0 20px #38bdf8; border-color: #38bdf8; }
+  .cb.hole { box-shadow: 0 0 45px #c026d3, inset 0 0 25px #000; border-color: #e879f9; }
+  .sk-0 { background: radial-gradient(circle at 35% 35%, #fef08a, #eab308 65%, #a16207); border-color: #fef9c3; }
+  .sk-1 { background: radial-gradient(circle at 35% 35%, #fff, #fbbf24 70%, #d97706); border-color: #ef4444; }
+  .sk-2 { background: radial-gradient(circle at 35% 35%, #bae6fd, #0284c7 65%, #1e3a8a); border-color: #e0f2fe; }
+  .sk-3 { background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626 65%, #7f1d1d); border-color: #fde047; }
+  .sk-4 { background: radial-gradient(circle at 35% 35%, #f5d0fe, #7e22ce 65%, #1e1b4b); border-color: #38bdf8; }
+  .cs { font-size: 58px; font-weight: 900; color: #fff; text-shadow: 0 3px 6px rgba(0,0,0,0.5); line-height: 1; pointer-events: none; }
+  .cu { font-size: 10px; font-weight: bold; color: rgba(255,255,255,0.9); margin-top: 4px; pointer-events: none; }
+  .fl { position: absolute; font-size: 19px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 4; animation: fu 0.8s ease-out forwards; }
+  @keyframes fu { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-80px); } }
+  .fi { position: absolute; top: -50px; font-size: 36px; z-index: 3; touch-action: manipulation; }
+  .pn { background: rgba(15,23,42,0.95); border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; height: 43vh; z-index: 2; }
+  .tb { display: flex; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .tn { flex: 1; background: none; border: none; color: #94a3b8; padding: 10px 4px; font-size: 12px; font-weight: bold; text-transform: uppercase; position: relative; }
+  .tn.act { color: #fde047; border-bottom: 3px solid #fde047; background: rgba(255,255,255,0.04); }
+  .dt { display: none; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; position: absolute; top: 6px; right: 6px; }
+  .tc { flex: 1; overflow-y: auto; padding: 10px 12px; display: none; }
+  .tc.act { display: block; }
+  .cd { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cd.dis { opacity: 0.45; }
+  .cn { font-size: 14px; font-weight: bold; }
+  .csb { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .bt { background: #eab308; color: #0f172a; font-weight: bold; font-size: 12px; padding: 8px 10px; border-radius: 9px; min-width: 82px; text-align: center; border: none; }
+  .cd.dis .bt { background: #334155; color: #94a3b8; }
+  .bt.eq { background: #22c55e; color: #000; }
+  .bt.rd { background: linear-gradient(90deg, #f59e0b, #ef4444); color: #fff; }
+  .tl { font-size: 12px; color: #38bdf8; text-transform: uppercase; font-weight: bold; margin: 6px 0 8px; }
+  .pb { text-align: center; padding: 6px; }
+  .pbt { background: linear-gradient(90deg, #c026d3, #7c3aed); color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: bold; width: 100%; margin-bottom: 10px; }
+  .pbt:disabled { background: #334155; color: #64748b; }
+  .rbt { background: none; border: 1px solid rgba(239,68,68,0.4); color: #f87171; font-size: 12px; padding: 6px 14px; border-radius: 8px; }
+  .md { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99; justify-content: center; align-items: center; padding: 20px; }
+  .mb { background: #1e293b; border: 2px solid #fde047; border-radius: 16px; padding: 18px; width: 100%; max-width: 320px; text-align: center; }
+  .cbt { display: block; width: 100%; background: #0f172a; border: 1px solid #22c55e; color: #fff; padding: 9px; border-radius: 10px; font-size: 13px; font-weight: bold; margin-bottom: 7px; }
+  .xbt { background: #ef4444; border: none; color: #fff; padding: 10px; border-radius: 10px; width: 100%; font-weight: bold; margin-top: 6px; }
+</style>
+</head>
+<body class="bg-0">
+<div class="hd">
+  <div class="tr">
+    <span class="rk" id="rk">Бронзовый Марк</span>
+    <span class="ver">v1.1</span>
+    <span class="rt">🏆 <span id="rt">0</span> (<span id="cl">0</span>/10)</span>
+    <span class="cr">💎 <span id="cr">0</span> (+<span id="cb">0</span>%)</span>
+  </div>
+  <div class="sc" id="sc">0</div>
+  <div class="st"><span>Клик: <strong id="pc">1</strong></span><span>В сек: <strong id="ps">0</strong></span></div>
+  <div class="fc"><div class="fb" id="fb"></div><div class="ft" id="ft">Ярость: 0%</div></div>
+</div>
+<div class="ca" id="ca">
+  <button type="button" class="ult-btn" id="ubtn" style="display:none">⚡ Ульта</button>
+  <div class="turret" id="tur">🔫</div>
+  <button type="button" class="cb sk-0" id="btn"><div class="cs" id="sym">MK</div><div class="cu" id="sub">MARK COIN</div></button>
+</div>
+<div class="pn">
+  <div class="tb">
+    <button type="button" class="tn act" data-t="t1">Прокачка</button>
+    <button type="button" class="tn" data-t="t2">Боксы<span class="dt" id="dot"></span></button>
+    <button type="button" class="tn" data-t="t3">Скины</button>
+    <button type="button" class="tn" data-t="t4">Престиж</button>
+  </div>
+  <div class="tc act" id="t1"><div id="l1"></div></div>
+  <div class="tc" id="t2"><div id="l2"></div></div>
+  <div class="tc" id="t3"><div id="l3"></div></div>
+  <div class="tc" id="t4">
+    <div class="pb">
+      <div style="font-size:16px;font-weight:bold;color:#e879f9">Перерождение Марка</div>
+      <p style="font-size:12px;color:#cbd5e1">Накопи 10 000 Марк Коинов для получения Кристаллов (+50% дохода за каждый).</p>
+      <button type="button" class="pbt" id="pbt">Получить +0 💎</button>
+      <button type="button" class="rbt" id="rbt">Полный сброс игры</button>
+    </div>
+  </div>
+</div>
+<div class="md" id="rmd"><div class="mb"><div style="font-size:44px">🎁</div><div style="font-size:18px;font-weight:bold;color:#fde047;margin:6px 0" id="rwt">Бокс!</div><div style="font-size:15px;margin-bottom:14px" id="rwx"></div><button type="button" class="xbt" style="background:#22c55e;color:#000" id="rwc">Забрать</button></div></div>
+<div class="md" id="cmd"><div class="mb" style="border-color:#22c55e"><div style="color:#4ade80;font-size:18px;font-weight:bold;margin-bottom:10px">👑 ЧИТ-МЕНЮ МАРКА</div><button type="button" class="cbt" id="c1">+500 000 Марк Коинов</button><button type="button" class="cbt" id="c2">+100 Побед 🏆</button><button type="button" class="cbt" id="c3">+10 Кристаллов 💎</button><button type="button" class="cbt" id="c4">🔥 Ярость x5</button><button type="button" class="cbt" id="c5">⚡ Клик +50 000</button><button type="button" class="xbt" id="cx">Закрыть</button></div></div> <script>
+const LG = [
+  {r:0, n:'Бронзовый Марк', b:'Бокс Бронзового Марка 📦', t:'c', v:150, x:'+150 Марк Коинов'},
+  {r:15, n:'Серебряный Марк', b:'Бокс Серебряного Марка 🥈', t:'c', v:800, x:'+800 Марк Коинов'},
+  {r:50, n:'Железный Марк', b:'Бокс Железного Марка ⚙️', t:'c', v:3500, x:'+3 500 Марк Коинов'},
+  {r:150, n:'Золотой Марк', b:'Бокс Золотого Марка 👑', t:'k', v:2, x:'+2 Кристалла 💎'},
+  {r:400, n:'Алмазный Марк', b:'Бокс Алмазного Марка 💎', t:'c', v:30000, x:'+30 000 Марк Коинов'},
+  {r:1000, n:'Космический Марк', b:'Бокс Космического Марка 🔥', t:'k', v:10, x:'+10 Кристаллов 💎'}
+];
+const SK = [
+  {i:0, n:'Классика MK', d:'Базовый персонаж без ульты', s:'MK', u:'MARK COIN', c:0, un:''},
+  {i:1, n:'Чикен', d:'Ульта: ставит пушку 🔫 на 10с (стреляет в подарки и бомбы)', s:'🐔', u:'CHICKEN GUN', c:500, un:'🔫 Пушка (10с)'},
+  {i:2, n:'Алмаз', d:'Ульта: щит от бомб + скидка 50% в магазине на 10с', s:'💎', u:'SHIELD & SALE', c:2500, un:'🛡️ Щит + Скидка 50%'},
+  {i:3, n:'Огонь', d:'Ульта: метеоритный авто-кликер (15 тапов/сек) на 8с', s:'🔥', u:'AUTO STORM', c:10000, un:'☄️ Авто-шторм (8с)'},
+  {i:4, n:'Космос', d:'Ульта: чёрная дыра (x10 монет и x3 побед за клик) на 8с', s:'👾', u:'BLACK HOLE', c:40000, un:'🌀 Чёрная дыра (8с)'}
+];
+const BG = [
+  {i:0, n:'Ночной космос', c:0},
+  {i:1, n:'Изумрудный лес', c:1000},
+  {i:2, n:'Вулкан', c:5000},
+  {i:3, n:'Глубокий океан', c:15000},
+  {i:4, n:'Неон', c:50000}
+];
+function fU() {
+  return [
+    {n:'Сильный тап', d:'+1 к клику', b:15, k:0, t:'c', p:1},
+    {n:'Авто-Марк', d:'+2 в секунду', b:50, k:0, t:'a', p:2},
+    {n:'Двойной удар', d:'+6 к клику', b:220, k:0, t:'c', p:6},
+    {n:'Майнер Марка', d:'+15 в секунду', b:650, k:0, t:'a', p:15},
+    {n:'Мега-палец', d:'+25 к клику', b:2000, k:0, t:'c', p:25},
+    {n:'Империя Марка', d:'+80 в секунду', b:6000, k:0, t:'a', p:80}
+  ];
+}
+function dS() {
+  return {c:0, r:0, cl:0, cp:1, ai:0, k:0, u:fU(), cb:[], ob:[0], eb:0, og:[0], eg:0};
+}
+let S = JSON.parse(localStorage.getItem('mk_v16')) || dS();
+let fe = 0, iv = false, ft = 0, st = 0, sr = null;
+let ultCd = 0, ultAct = 0, items = [];
+
+function mlt() {
+  let holeMult = (ultAct > 0 && S.eb === 4) ? 10 : 1;
+  return (1 + S.k / 2) * (iv ? 5 : 1) * holeMult;
+}
+function cst(u) {
+  let raw = Math.floor(u.b * Math.pow(1.42, u.k));
+  return (ultAct > 0 && S.eb === 2) ? Math.floor(raw / 2) : raw;
+}
+function fmt(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return Math.floor(n);
+}
+function sv() {
+  try { localStorage.setItem('mk_v16', JSON.stringify(S)); } catch(e) {}
+}
+function flt(x, y, t, c) {
+  const e = document.createElement('div');
+  e.className = 'fl'; e.textContent = t;
+  if (c) e.style.color = c;
+  const a = document.getElementById('ca'), r = a.getBoundingClientRect();
+  e.style.left = (x ? x - r.left - 35 : r.width / 2 - 35) + 'px';
+  e.style.top = (y ? y - r.top - 25 : r.height / 2 - 40) + 'px';
+  a.appendChild(e);
+  setTimeout(() => e.remove(), 800);
+}
+function doTap(x, y) {
+  const g = S.cp * mlt();
+  S.c += g;
+  let step = (ultAct > 0 && S.eb === 4) ? 3 : 1;
+  S.cl = (S.cl || 0) + step;
+  let winText = '';
+  if (S.cl >= 10) {
+    S.cl = S.cl - 10; S.r += 1; winText = ' | +1🏆';
+  }
+  let col = (ultAct > 0 && S.eb === 4) ? '#e879f9' : (winText ? '#fde047' : (iv ? '#ff8a80' : '#fff'));
+  flt(x, y, '+' + fmt(g) + winText, col);
+  if (!iv) {
+    fe = Math.min(100, fe + 3.4);
+    if (fe >= 100) { iv = true; ft = 65; document.body.classList.add('fever'); }
+  }
+  upd();
+}
+document.getElementById('btn').onclick = (e) => {
+  doTap(e.clientX, e.clientY);
+};
+function shootLaser(targetEl) {
+  const a = document.getElementById('ca').getBoundingClientRect();
+  const t = document.getElementById('tur').getBoundingClientRect();
+  const g = targetEl.getBoundingClientRect();
+  const x1 = t.left - a.left + 16, y1 = t.top - a.top + 16;
+  const x2 = g.left - a.left + 18, y2 = g.top - a.top + 18;
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  const lz = document.createElement('div');
+  lz.className = 'laser';
+  lz.style.width = len + 'px';
+  lz.style.left = x1 + 'px';
+  lz.style.top = y1 + 'px';
+  lz.style.transform = 'rotate(' + ang + 'deg)';
+  document.getElementById('ca').appendChild(lz);
+  setTimeout(() => lz.remove(), 140);
+}
+function spw() {
+  const a = document.getElementById('ca');
+  const b = Math.random() < 0.35;
+  const i = document.createElement('div');
+  i.className = 'fi'; i.textContent = b ? '💣' : '🎁';
+  i.style.left = (20 + Math.random() * (a.clientWidth - 65)) + 'px';
+  a.appendChild(i);
+  let y = -45, s = 2.6;
+  const obj = { el: i, isBomb: b, dead: false };
+  items.push(obj);
+  let f = setInterval(() => {
+    if (obj.dead) { clearInterval(f); return; }
+    y += s; i.style.top = y + 'px';
+    if (y > a.clientHeight + 20) {
+      obj.dead = true; clearInterval(f); i.remove();
+    }
+  }, 16);
+  i.onclick = (e) => {
+    if (obj.dead) return;
+    obj.dead = true; e.stopPropagation(); clearInterval(f); i.remove();
+    if (b) {
+      if (ultAct > 0 && S.eb === 2) {
+        flt(e.clientX, e.clientY, '🛡️ ЗАБЛОКИРОВАНО!', '#38bdf8');
+      } else {
+        const l = Math.floor(S.c * 0.15); S.c = Math.max(0, S.c - l);
+        flt(e.clientX, e.clientY, '-' + fmt(l) + ' 💥', '#f87171');
+      }
+    } else {
+      const w = Math.max(25, Math.floor((S.cp * 15 + S.ai * 5) * mlt()));
+      S.c += w; S.r += 2;
+      flt(e.clientX, e.clientY, '+' + fmt(w) + ' | +2🏆', '#4ade80');
+    }
+    upd(); sv();
+  };
+}
+document.getElementById('ubtn').onclick = () => {
+  if (ultCd > 0 || S.eb === 0) return;
+  ultCd = 220;
+  if (S.eb === 1) { ultAct = 100; document.getElementById('tur').style.display = 'block'; }
+  if (S.eb === 2) { ultAct = 100; r1(); }
+  if (S.eb === 3) { ultAct = 80; }
+  if (S.eb === 4) { ultAct = 80; }
+  app(); upd();
+}; function app() {
+  const s = SK[S.eb] || SK[0];
+  const btn = document.getElementById('btn');
+  btn.className = 'cb sk-' + s.i;
+  if (ultAct > 0 && S.eb === 2) btn.classList.add('shield');
+  if (ultAct > 0 && S.eb === 4) btn.classList.add('hole');
+  document.getElementById('sym').textContent = s.s;
+  document.getElementById('sub').textContent = s.u;
+  document.body.className = 'bg-' + S.eg + (iv ? ' fever' : '');
+  const ub = document.getElementById('ubtn');
+  ub.style.display = (s.i === 0) ? 'none' : 'block';
+}
+function mkCard(name, desc, btnText, btnClass, isDisabled, onAction) {
+  const d = document.createElement('div');
+  d.className = 'cd' + (isDisabled ? ' dis' : '');
+  const info = document.createElement('div');
+  const nEl = document.createElement('div'); nEl.className = 'cn'; nEl.textContent = name;
+  const dEl = document.createElement('div'); dEl.className = 'csb'; dEl.textContent = desc;
+  info.appendChild(nEl); info.appendChild(dEl);
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'bt ' + btnClass; b.textContent = btnText;
+  b.onclick = onAction;
+  d.appendChild(info); d.appendChild(b);
+  return d;
+}
+function r1() {
+  const l = document.getElementById('l1'); l.innerHTML = '';
+  S.u.forEach(u => {
+    const c = cst(u);
+    let lbl = (ultAct > 0 && S.eb === 2) ? '🏷️ ' + fmt(c) : fmt(c);
+    l.appendChild(mkCard(u.n + ' (ур. ' + u.k + ')', u.d, lbl, '', S.c < c, () => {
+      const z = cst(u);
+      if (S.c >= z) {
+        S.c -= z; u.k++;
+        if (u.t === 'c') S.cp += u.p; else S.ai += u.p;
+        r1(); upd(); sv();
+      }
+    }));
+  });
+}
+function r2() {
+  const l = document.getElementById('l2'); l.innerHTML = ''; let h = false;
+  LG.forEach((g, i) => {
+    const u = S.r >= g.r, c = S.cb.includes(i);
+    if (u && !c) h = true;
+    const bt = !u ? 'Нужно ' + g.r + '🏆' : (c ? 'Получено ✓' : 'Открыть!');
+    const bc = (u && !c) ? 'rd' : (c ? 'eq' : '');
+    l.appendChild(mkCard(g.b, g.n + ' (' + g.x + ')', bt, bc, !u, () => {
+      if (u && !c) {
+        S.cb.push(i);
+        if (g.t === 'c') S.c += g.v; else S.k += g.v;
+        document.getElementById('rwt').textContent = g.b;
+        document.getElementById('rwx').textContent = 'Награда: ' + g.x;
+        document.getElementById('rmd').style.display = 'flex';
+        r2(); upd(); sv();
+      }
+    }));
+  });
+  document.getElementById('dot').style.display = h ? 'block' : 'none';
+}
+function r3() {
+  const l = document.getElementById('l3'); l.innerHTML = '';
+  const t1 = document.createElement('div'); t1.className = 'tl'; t1.textContent = 'Персонажи с ультой'; l.appendChild(t1);
+  SK.forEach(s => {
+    const o = S.ob.includes(s.i), e = S.eb === s.i;
+    l.appendChild(mkCard(s.s + ' ' + s.n, s.d, e ? 'Надето' : (o ? 'Выбрать' : fmt(s.c)), e ? 'eq' : '', !o && S.c < s.c, () => {
+      if (o) S.eb = s.i;
+      else if (S.c >= s.c) { S.c -= s.c; S.ob.push(s.i); S.eb = s.i; }
+      ultAct = 0; document.getElementById('tur').style.display = 'none';
+      app(); r1(); r3(); upd(); sv();
+    }));
+  });
+  const t2 = document.createElement('div'); t2.className = 'tl'; t2.textContent = 'Задние фоны'; l.appendChild(t2);
+  BG.forEach(b => {
+    const o = S.og.includes(b.i), e = S.eg === b.i;
+    l.appendChild(mkCard('🎨 ' + b.n, 'Задний фон', e ? 'Активен' : (o ? 'Выбрать' : fmt(b.c)), e ? 'eq' : '', !o && S.c < b.c, () => {
+      if (o) S.eg = b.i;
+      else if (S.c >= b.c) { S.c -= b.c; S.og.push(b.i); S.eg = b.i; }
+      app(); r3(); upd(); sv();
+    }));
+  });
+}
+function upd() {
+  const m = mlt();
+  document.getElementById('sc').textContent = fmt(S.c);
+  document.getElementById('pc').textContent = fmt(S.cp * m);
+  document.getElementById('ps').textContent = fmt(S.ai * m);
+  document.getElementById('rt').textContent = fmt(S.r);
+  document.getElementById('cl').textContent = S.cl || 0;
+  document.getElementById('cr').textContent = S.k;
+  document.getElementById('cb').textContent = S.k * 50;
+  const b = document.getElementById('fb'), t = document.getElementById('ft');
+  if (iv) { b.style.width = (ft / 65 * 100) + '%'; t.textContent = '🔥 ЯРОСТЬ x5 (' + (ft / 10).toFixed(1) + 'с) 🔥'; }
+  else { b.style.width = fe + '%'; t.textContent = 'Ярость: ' + Math.floor(fe) + '%'; }
+  const s = SK[S.eb] || SK[0], ub = document.getElementById('ubtn');
+  if (s.i > 0) {
+    if (ultAct > 0) { ub.className = 'ult-btn'; ub.textContent = '⚡ Активно: ' + (ultAct / 10).toFixed(1) + 'с'; }
+    else if (ultCd > 0) { ub.className = 'ult-btn cd'; ub.textContent = '⏳ Перезарядка: ' + Math.ceil(ultCd / 10) + 'с'; }
+    else { ub.className = 'ult-btn'; ub.textContent = s.un; }
+  }
+  let g = LG[0];
+  for (let i = 0; i < LG.length; i++) if (S.r >= LG[i].r) g = LG[i];
+  document.getElementById('rk').textContent = g.n;
+  const p = Math.floor(S.c / 10000), pb = document.getElementById('pbt');
+  pb.disabled = p < 1; pb.textContent = p >= 1 ? 'Переродиться за +' + p + ' 💎' : 'Нужно 10 000 Марк Коинов';
+  const c = document.getElementById('l1').querySelectorAll('.cd');
+  S.u.forEach((u, i) => { if (c[i]) c[i].classList.toggle('dis', S.c < cst(u)); });
+}
+setInterval(() => {
+  if (S.ai > 0) S.c += (S.ai * mlt()) / 10;
+  if (iv) { ft--; if (ft <= 0) { iv = false; fe = 0; document.body.classList.remove('fever'); } }
+  else if (fe > 0) fe = Math.max(0, fe - 0.5);
+  if (ultCd > 0) ultCd--;
+  if (ultAct > 0) {
+    ultAct--;
+    if (S.eb === 1) {
+      items = items.filter(it => !it.dead);
+      if (items.length > 0 && ultAct % 3 === 0) {
+        const target = items[0]; target.dead = true; shootLaser(target.el);
+        const r = target.el.getBoundingClientRect(); target.el.remove();
+        if (target.isBomb) { flt(r.left, r.top, '💥 ОБЕЗВРЕЖЕНО!', '#38bdf8'); }
+        else { const w = Math.max(25, Math.floor((S.cp * 15 + S.ai * 5) * mlt())); S.c += w; S.r += 2; flt(r.left, r.top, '+' + fmt(w) + ' | +2🏆', '#4ade80'); }
+      }
+    }
+    if (S.eb === 3) {
+      const r = document.getElementById('btn').getBoundingClientRect();
+      doTap(r.left + 40 + Math.random() * 90, r.top + 40 + Math.random() * 90);
+    }
+    if (ultAct <= 0) {
+      document.getElementById('tur').style.display = 'none';
+      app(); r1();
+    }
+  }
+  upd();
+}, 100);
+setInterval(() => { r2(); sv(); }, 3000);
+setInterval(spw, 4200);
+document.querySelectorAll('.tn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tn').forEach(x => x.classList.remove('act'));
+    document.querySelectorAll('.tc').forEach(x => x.classList.remove('act'));
+    b.classList.add('act'); document.getElementById(b.dataset.t).classList.add('act');
+    if (b.dataset.t === 't2') r2();
+    if (b.dataset.t === 't3') r3();
+  };
+});
+document.getElementById('pbt').onclick = () => {
+  const g = Math.floor(S.c / 10000);
+  if (g >= 1) { S.k += g; S.c = 0; S.cp = 1; S.ai = 0; S.u = fU(); sv(); r1(); upd(); }
+};
+document.getElementById('rbt').onclick = () => { S = dS(); sv(); app(); r1(); r2(); r3(); upd(); };
+document.getElementById('rwc').onclick = () => { document.getElementById('rmd').style.display = 'none'; };
+document.getElementById('rk').onclick = () => {
+  st++; clearTimeout(sr); sr = setTimeout(() => { st = 0; }, 1500);
+  if (st >= 5) { st = 0; document.getElementById('cmd').style.display = 'flex'; }
+};
+document.getElementById('c1').onclick = () => { S.c += 500000; upd(); sv(); };
+document.getElementById('c2').onclick = () => { S.r += 100; r2(); upd(); sv(); };
+document.getElementById('c3').onclick = () => { S.k += 10; upd(); sv(); };
+document.getElementById('c4').onclick = () => { iv = true; ft = 65; document.body.classList.add('fever'); upd(); };
+document.getElementById('c5').onclick = () => { S.cp += 50000; upd(); sv(); };
+document.getElementById('cx').onclick = () => { document.getElementById('cmd').style.display = 'none'; };
+app(); r1(); r2(); r3(); upd();
+</script>
+</body>
+</html>
