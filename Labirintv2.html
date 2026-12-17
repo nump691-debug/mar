@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Backrooms 3D Online v2</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { margin: 0; background: #050505; color: #eee; font-family: sans-serif; width: 100vw; height: 100vh; overflow: hidden; }
+    #glCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #waterTint { position: absolute; inset: 0; background: rgba(0, 110, 220, 0.38); pointer-events: none; display: none; z-index: 2; }
+    #topArea { position: absolute; top: 6px; left: 6px; right: 112px; z-index: 10; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+    #hud { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 11px; }
+    .badge { background: rgba(15,15,15,0.88); border: 1px solid #555; padding: 3px 6px; border-radius: 6px; pointer-events: auto; color: #fff; }
+    .verBadge { background: rgba(0, 95, 190, 0.92); border: 1px solid #4fc3f7; color: #e1f5fe; font-weight: bold; }
+    .coinBadge { background: rgba(90, 65, 0, 0.9); border: 1px solid #ffd54f; color: #ffe082; font-weight: bold; }
+    .bar { width: 42px; height: 8px; background: #222; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; }
+    #oxyFill { height: 100%; width: 100%; background: #00d4ff; }
+    #alert { background: rgba(35,0,0,0.86); color: #ff7575; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; align-self: flex-start; max-width: 100%; }
+    #minimap { position: absolute; top: 6px; right: 6px; width: 100px; height: 100px; z-index: 12; border-radius: 50%; border: 2px solid #777; background: #09090b; }
+    #chatWrap { width: 230px; max-width: 100%; background: rgba(10,12,16,0.74); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 5px; pointer-events: auto; }
+    #aiChat { max-height: 64px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; font-size: 10px; margin-bottom: 3px; }
+    .chatMsg { line-height: 1.2; text-shadow: 1px 1px 2px #000; }
+    #chatForm { display: flex; gap: 3px; }
+    #chatInput { flex: 1; background: rgba(0,0,0,0.65); border: 1px solid #555; border-radius: 4px; color: #fff; font-size: 10px; padding: 3px 5px; user-select: text; -webkit-user-select: text; }
+    #chatSend { background: #2b579a; color: #fff; border: none; border-radius: 4px; padding: 3px 7px; font-size: 10px; }
+    #tablet { position: absolute; top: 6%; right: -240px; width: 220px; height: 88%; z-index: 25; background: #14161a; border: 3px solid #484e58; border-right: none; border-radius: 16px 0 0 16px; padding: 8px; transition: right 0.25s ease; display: flex; flex-direction: column; gap: 4px; }
+    #tablet.open { right: 0; }
+    #tablet h4 { margin: 0 0 2px; text-align: center; color: #ff5555; font-size: 12px; }
+    #tablet button { background: #8f1d1d; color: #fff; border: 1px solid #ff4d4d; padding: 5px; border-radius: 6px; font-size: 11px; font-weight: bold; text-align: left; }
+    #joyZone { position: absolute; bottom: 16px; left: 18px; width: 100px; height: 100px; z-index: 15; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.28); border-radius: 50%; touch-action: none; }
+    #joyKnob { position: absolute; top: 28px; left: 28px; width: 40px; height: 40px; background: rgba(255,255,255,0.5); border-radius: 50%; pointer-events: none; }
+    #rightActions { position: absolute; bottom: 16px; right: 18px; z-index: 15; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .actionRow { display: flex; gap: 8px; align-items: center; }
+    .circleBtn { width: 52px; height: 52px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: center; text-align: center; }
+    #flashBtn { background: rgba(255,220,80,0.28); border: 2px solid #ffd54f; }
+    #grabBtn { background: rgba(255,140,0,0.35); border: 2px solid #ffa726; }
+    #jumpBtn { width: 68px; height: 68px; border-radius: 50%; background: rgba(0,160,255,0.35); border: 2px solid #4dc3ff; color: #fff; font-weight: bold; font-size: 11px; display: flex; align-items: center; justify-content: center; text-align: center; }
+    #actBtn { display: none; padding: 8px 11px; background: #cc1414; border: 2px solid #ff8888; border-radius: 10px; color: #fff; font-weight: bold; font-size: 12px; }
+    .overlay { position: absolute; inset: 0; background: rgba(8,8,10,0.92); z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px; }
+    .boxCard { background: #181a20; border: 2px solid #444; border-radius: 14px; padding: 12px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 7px; max-height: 92vh; overflow-y: auto; }
+    .boxCard input, .boxCard select { background: #0e0f12; border: 1px solid #666; color: #fff; padding: 7px; border-radius: 8px; font-size: 13px; text-align: center; user-select: text; -webkit-user-select: text; }
+    .btnMain { background: #1e88e5; color: #fff; border: none; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: bold; }
+    .btnGreen { background: #2e7d32; color: #fff; border: none; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: bold; }
+    .btnGold { background: #b28704; color: #fff; border: 1px solid #ffd54f; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: bold; }
+    .btnGray { background: #424242; color: #fff; border: none; padding: 7px; border-radius: 8px; font-size: 12px; }
+    .shopItem { display: flex; justify-content: space-between; align-items: center; background: #101216; border: 1px solid #333; padding: 6px 8px; border-radius: 8px; font-size: 11px; text-align: left; }
+    .shopBtn { background: #2e7d32; color: #fff; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+  <div id="waterTint"></div>
+  <canvas id="minimap" width="100" height="100"></canvas>
+
+  <div id="topArea">
+    <div id="hud">
+      <div class="badge" id="roomBadge">Офлайн</div>
+      <div class="badge verBadge" id="verBadge" style="display:none;">✔ Верифицирован</div>
+      <div class="badge coinBadge">Монеты: <b id="coinsTxt">0</b></div>
+      <div class="badge" id="lvlTxt">Этаж 1</div>
+      <div class="badge">Ключи: <b id="keysTxt">0/3</b></div>
+      <div class="badge">Ген: <b id="genTxt">0/3</b></div>
+      <div class="badge">O2 <div class="bar"><div id="oxyFill"></div></div></div>
+      <div class="badge" id="roleTxt">Выживший</div>
+      <button class="badge" id="tabToggle" onclick="toggleTablet()" style="color:#ff6666;font-weight:bold;display:none;">Планшет</button>
+      <button class="badge" onclick="openShop()" style="color:#ffd54f;">Магазин</button>
+      <button class="badge" onclick="openLobby()">Лобби</button>
+    </div>
+    <div id="alert">Ставь ящики на плиты, чтобы захлопывать двери перед монстрами!</div>
+    <div id="chatWrap">
+      <div id="aiChat"></div>
+      <form id="chatForm" onsubmit="sendUserMsg(event)">
+        <input id="chatInput" type="text" placeholder="Чат с игроками и ИИ..." autocomplete="off" />
+        <button id="chatSend" type="submit">OK</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="tablet">
+    <h4>ADMIN OS ONLINE</h4>
+    <button onclick="triggerFlood()">Наводнение</button>
+    <button onclick="triggerSabotage()">Саботаж (4 кн.)</button>
+    <button onclick="triggerBlackout()">Блэкаут</button>
+    <button onclick="triggerSpeed()">Скорость x1.5</button>
+    <button onclick="addMonster()">+ Монстр</button>
+    <button onclick="removeMonster()">- Монстр</button>
+    <button onclick="turnIntoMonster()">Заразить игрока</button>
+    <button onclick="toggleTablet()" style="background:#333;border-color:#666;text-align:center;margin-top:auto;">Закрыть</button>
+  </div>
+
+  <div id="joyZone"><div id="joyKnob"></div></div>
+  <div id="rightActions">
+    <button id="actBtn" onclick="interactDoor()">ВОЙТИ В LEVEL !</button>
+    <div class="actionRow">
+      <div id="grabBtn" class="circleBtn" onclick="toggleGrabBlock()">БЛОК</div>
+      <div id="flashBtn" class="circleBtn" onclick="toggleFlash()">СВЕТ</div>
+      <div id="jumpBtn">Прыжок /<br>Всплыть</div>
+    </div>
+  </div>
+
+  <div id="lobbyModal" class="overlay">
+    <div class="boxCard">
+      <h3 style="margin:0;color:#ffd54f;">BACKROOMS 3D ONLINE v2</h3>
+      <input id="nickInp" type="text" placeholder="Твой ник" value="Игрок" maxlength="14" />
+      <select id="adminModeSel">
+        <option value="owner">Админка: Только у владельца комнаты</option>
+        <option value="random">Админка: Случайно (может выпасть боту)</option>
+      </select>
+      <button class="btnMain" onclick="createOnlineRoom()">Создать онлайн-комнату</button>
+      <div style="display:flex;gap:6px;">
+        <input id="codeInp" type="number" placeholder="Код (4 цифры)" style="flex:1;" />
+        <button class="btnGreen" onclick="joinOnlineRoom()" style="padding:0 14px;">Войти</button>
+      </div>
+      <button class="btnGold" onclick="openShop()">Магазин скинов и гаджетов</button>
+      <button class="btnGray" onclick="startOffline()">Играть офлайн (с ботами)</button>
+      <div id="lobbyStatus" style="font-size:11px;color:#ff8a80;min-height:14px;"></div>
+    </div>
+  </div>
+
+  <div id="shopModal" class="overlay" style="display:none;z-index:60;">
+    <div class="boxCard">
+      <h3 style="margin:0;color:#ffd54f;">МАГАЗИН (Баланс: <span id="shopCoins">0</span>)</h3>
+      <div id="shopList" style="display:flex;flex-direction:column;gap:5px;"></div>
+      <button class="btnGray" onclick="closeShop()">Закрыть магазин</button>
+    </div>
+  </div>
+
+  <div id="endModal" class="overlay" style="display:none;">
+    <div class="boxCard">
+      <h2 id="endTitle" style="margin:0;">КОНЕЦ ИГРЫ</h2>
+      <p id="endReason" style="font-size:13px;color:#ccc;margin:0;"></p>
+      <button class="btnMain" onclick="openLobby()">В лобби / Заново</button>
+    </div>
+  </div>
+  <script>
+    const DB_HOST = "project-2565799238130178656-default-rtdb.europe-west1.firebasedatabase.app";
+    const DB_URL = "https://" + DB_HOST + "/backrooms_online";
+    const v3 = (x, y, z) => Array.of(x, y, z);
+
+    const canvas = document.getElementById('glCanvas'), gl = canvas.getContext('webgl');
+    const mmCtx = document.getElementById('minimap').getContext('2d');
+    const hudCanvas = document.createElement('canvas');
+    hudCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;';
+    document.body.appendChild(hudCanvas);
+    const hudCtx = hudCanvas.getContext('2d');
+
+    function resize() {
+      canvas.width = hudCanvas.width = window.innerWidth;
+      canvas.height = hudCanvas.height = window.innerHeight;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize); resize();
+
+    const vsSrc = `attribute vec3 aPos,aNorm,aCol;uniform mat4 uProj,uView;uniform vec3 uOffset,uScale,uTint;uniform float uRotY;varying vec3 vCol,vViewPos,vWorldPos,vNorm;void main(){float c=cos(uRotY),s=sin(uRotY);vec3 p=aPos*uScale;vec3 rp=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+uOffset;vec3 rn=vec3(aNorm.x*c+aNorm.z*s,aNorm.y,-aNorm.x*s+aNorm.z*c);vec4 vp=uView*vec4(rp,1.0);vViewPos=vp.xyz;vWorldPos=rp;vNorm=rn;vCol=aCol*uTint*(0.48+0.52*max(dot(normalize(rn),normalize(vec3(0.4,0.85,0.3))),0.0));gl_Position=uProj*vp;}`;
+    const fsSrc = `precision mediump float;varying vec3 vCol,vViewPos,vWorldPos,vNorm;uniform vec3 uFogCol;uniform float uFogDens,uAlpha,uAmbient,uFlash;void main(){float d=length(vViewPos);float pat=1.0;if(abs(vNorm.y)>0.5){float gx=step(0.06,fract(vWorldPos.x))*step(0.06,fract(vWorldPos.z));pat=0.86+0.14*gx;}else{float stripe=step(0.22,fract((vWorldPos.x+vWorldPos.z)*2.0));pat=0.90+0.10*stripe;}float spot=pow(max(normalize(-vViewPos).z,0.0),10.0)*smoothstep(18.0,1.0,d);vec3 lit=vCol*pat*(uAmbient+uFlash*spot*1.4);gl_FragColor=vec4(mix(lit,uFogCol,clamp(1.0-exp(-d*uFogDens),0.0,1.0)),uAlpha);}`;
+
+    function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog); gl.useProgram(prog);
+
+    const loc = {};
+    Array.of('aPos','aNorm','aCol').forEach(k => Reflect.set(loc, k, gl.getAttribLocation(prog, k)));
+    Array.of('uProj','uView','uOffset','uScale','uRotY','uTint','uFogCol','uFogDens','uAlpha','uAmbient','uFlash').forEach(k => Reflect.set(loc, k, gl.getUniformLocation(prog, k)));
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    function pushBox(arr, x, y, z, w, h, d, c) {
+      const x0=x-w/2, x1=x+w/2, y0=y, y1=y+h, z0=z-d/2, z1=z+d/2;
+      const faces = Array.of(
+        Array.of(v3(x0,y0,z1),v3(x1,y0,z1),v3(x1,y1,z1),v3(x0,y1,z1),v3(0,0,1)),
+        Array.of(v3(x1,y0,z0),v3(x0,y0,z0),v3(x0,y1,z0),v3(x1,y1,z0),v3(0,0,-1)),
+        Array.of(v3(x0,y0,z0),v3(x0,y0,z1),v3(x0,y1,z1),v3(x0,y1,z0),v3(-1,0,0)),
+        Array.of(v3(x1,y0,z1),v3(x1,y0,z0),v3(x1,y1,z0),v3(x1,y1,z1),v3(1,0,0)),
+        Array.of(v3(x0,y1,z1),v3(x1,y1,z1),v3(x1,y1,z0),v3(x0,y1,z0),v3(0,1,0)),
+        Array.of(v3(x0,y0,z0),v3(x1,y0,z0),v3(x1,y0,z1),v3(x0,y0,z1),v3(0,-1,0))
+      );
+      const q = Array.of(0, 1, 2, 0, 2, 3);
+      for (const f of faces) { const n = f.at(4); for (const i of q) arr.push(...f.at(i), ...n, ...c); }
+    }
+
+    function makeBuf(v) {
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      return { buf: b, count: v.length / 9 };
+    }
+
+    const boxMesh = (() => { const v = Array.of(); pushBox(v, 0,0,0, 1,1,1, v3(1,1,1)); return makeBuf(v); })();
+    const cylMesh = (() => {
+      const v = Array.of();
+      for (let i = 0; i < 18; i++) {
+        const a0 = i/18*Math.PI*2, a1 = (i+1)/18*Math.PI*2;
+        const x0 = Math.cos(a0), z0 = Math.sin(a0), x1 = Math.cos(a1), z1 = Math.sin(a1);
+        const pts = Array.of(v3(x0,0,z0),v3(x1,0,z1),v3(x1,1,z1),v3(x0,0,z0),v3(x1,1,z1),v3(x0,1,z0));
+        for (const p of pts) v.push(p.at(0),p.at(1),p.at(2), p.at(0),0,p.at(2), 1,1,1);
+        v.push(0,1,0,0,1,0,1,1,1, x0,1,z0,0,1,0,1,1,1, x1,1,z1,0,1,0,1,1,1);
+      }
+      return makeBuf(v);
+    })();
+    const maps = {
+      lvl1: Array.of(
+        "111111111111111111111111111","100000001100020001100000001","100000001100000001100000001",
+        "100111000000111000000111001","100111007700111007700111001","100000001100000001100000001",
+        "100060001100000001100060001","111001111100111001111100111","111001111100111001111100111",
+        "100000000000000000000000001","100000000000000000000000001","100110011100000001110011001",
+        "120110011100000001110011021","100110011100000001110011003","100440000000000000000000003",
+        "100440000000000000000000001","111441111100111001111100111","111441111100111001111100111",
+        "100440001100000001100060001","100440001100000001100000001","100441007700111007700111001",
+        "100441000000111000000111001","100000001100000001100000001","100000001100020001100000051",
+        "100000001100000001100000551","111111111111111111111111111"
+      ),
+      lvl2: Array.of(
+        "111111111111111111111111111","100000000000111000000000001","100060000000111000000600001",
+        "100111100110000001100111101","100111100110777701100111101","100000000000020000000000001",
+        "100000000000000000000000001","111100111001111100111001111","111100111001111100111001111",
+        "100000000000000000000000001","100000000000000000000000001","120011100110011001100111021",
+        "100011100110011001100111001","100110000000000000000000001","100441000000000000000000001",
+        "111441011001111100111001111","111441011001111100111001111","100441000000020000000000001",
+        "100441000000000000000600001","100441100110000001100111101","100441100110000001100111101",
+        "100440000000111000000000001","100000000000111000000000001","100000000000111000000000001",
+        "111111111111111111111111111"
+      ),
+      lvl3: Array.of(
+        "11111111111111111111111111111111111111111111111111111111111111",
+        "10000000001000000000000010000000000000100000000000001000000031",
+        "10000000000000000010000000000000100000000000001000000000000031",
+        "10000000000000100000000000001000000000000010000000000000100031",
+        "10000000001000000000000010000000000000100000000000001000000031",
+        "11111111111111111111111111111111111111111111111111111111111111"
+      )
+    };
+
+    const FLOOR2_Y = 5.5;
+    const worldMesh = (() => {
+      const v = Array.of();
+      Array.of(1, 2).forEach(lvl => {
+        const m = lvl === 1 ? maps.lvl1 : maps.lvl2, oy = lvl === 1 ? 0 : FLOOR2_Y, wLen = m.at(0).length;
+        const wCol = lvl === 1 ? v3(0.75, 0.68, 0.26) : v3(0.32, 0.35, 0.40);
+        const fCol = lvl === 1 ? v3(0.44, 0.40, 0.15) : v3(0.18, 0.20, 0.23);
+        const cCol = lvl === 1 ? v3(0.26, 0.23, 0.10) : v3(0.11, 0.12, 0.15);
+        for (let z = 0; z < m.length; z++) {
+          for (let x = 0; x < wLen; x++) {
+            const t = m.at(z).charAt(x);
+            if (!(lvl === 2 && t === '4')) pushBox(v, x+0.5, oy-0.1, z+0.5, 1.01, 0.1, 1.01, fCol);
+            if (!(lvl === 1 && t === '4')) pushBox(v, x+0.5, oy+3.0, z+0.5, 1.01, 0.1, 1.01, cCol);
+            if (t==='1'||t==='5') pushBox(v, x+0.5, oy, z+0.5, 1, 3.0, 1, t==='5'?v3(1,0.05,0.05):wCol);
+            else if (t==='2') pushBox(v, x+0.5, oy, z+0.5, 0.96, 0.06, 0.96, v3(0,0.78,1));
+            else if (t==='3') pushBox(v, x+0.5, oy, z+0.5, 0.96, 0.06, 0.96, v3(1,0.85,0));
+            else if (t==='6') pushBox(v, x+0.5, oy, z+0.5, 0.9, 2.2, 0.9, v3(0.45,0.2,0.75));
+            else if (t==='7') pushBox(v, x+0.5, oy, z+0.5, 0.98, 0.05, 0.98, v3(0.1,0.35,0.08));
+          }
+        }
+      });
+      for (let s = 0; s < 16; s++) pushBox(v, 4.0, (s / 16) * FLOOR2_Y, 14 + (s / 16) * 8 + 0.25, 1.98, (FLOOR2_Y / 16) + 0.15, 0.55, v3(0.55, 0.45, 0.22));
+      const m3 = maps.lvl3, ox3 = 60, w3 = m3.at(0).length;
+      pushBox(v, ox3+w3/2, -0.1, m3.length/2, w3, 0.1, m3.length, v3(0.28,0.02,0.02));
+      pushBox(v, ox3+w3/2, 3.0, m3.length/2, w3, 0.1, m3.length, v3(0.18,0.01,0.01));
+      for (let z = 0; z < m3.length; z++) {
+        for (let x = 0; x < w3; x++) {
+          const t = m3.at(z).charAt(x);
+          if (t==='1') pushBox(v, ox3+x+0.5, 0, z+0.5, 1, 3.0, 1, v3(0.68,0.05,0.05));
+          else if (t==='3') pushBox(v, ox3+x+0.5, 0, z+0.5, 0.96, 0.06, 0.96, v3(1,0.85,0));
+        }
+      }
+      return makeBuf(v);
+    })();
+
+    const shopCatalog = Array.of(
+      { id: 's_blue', name: 'Скин: Синий агент', price: 0, rgb: v3(0.3, 0.65, 1.0) },
+      { id: 's_gold', name: 'Скин: Золотой VIP', price: 40, rgb: v3(1.0, 0.82, 0.15) },
+      { id: 's_neon', name: 'Скин: Неон-Кибер', price: 70, rgb: v3(0.1, 1.0, 0.75) },
+      { id: 's_crimson', name: 'Скин: Багровый фантом', price: 100, rgb: v3(0.95, 0.15, 0.35) },
+      { id: 'g_boots', name: 'Гаджет: Кроссовки (+15% скор.)', price: 60, gadget: 'boots' },
+      { id: 'g_tank', name: 'Гаджет: Баллон O2 (x2 воздух)', price: 50, gadget: 'tank' }
+    );
+    let save = JSON.parse(localStorage.getItem('br_save_v2') || 'null') || { coins: 50, owned: Array.of('s_blue'), skin: 's_blue', boots: false, tank: false };
+    function persistSave() { localStorage.setItem('br_save_v2', JSON.stringify(save)); document.getElementById('coinsTxt').textContent = save.coins; }
+    function addCoins(n) { save.coins += n; persistSave(); }
+    function getEquippedRgb() { const it = shopCatalog.find(x => x.id === save.skin); return it ? it.rgb : v3(0.3, 0.65, 1.0); }
+
+    function openShop() {
+      document.getElementById('shopCoins').textContent = save.coins;
+      const list = document.getElementById('shopList'); list.innerHTML = '';
+      shopCatalog.forEach(it => {
+        const owned = save.owned.includes(it.id), eq = save.skin === it.id || (it.gadget && Reflect.get(save, it.gadget));
+        const row = document.createElement('div'); row.className = 'shopItem';
+        row.innerHTML = `<div><b>${it.name}</b><br><span style="color:#aaa;">${owned ? 'Куплено' : it.price + ' монет'}</span></div>`;
+        const btn = document.createElement('button'); btn.className = 'shopBtn';
+        btn.textContent = eq ? 'Надето' : (owned ? 'Надеть' : 'Купить');
+        btn.style.background = eq ? '#555' : (owned ? '#1e88e5' : '#2e7d32');
+        btn.onclick = () => {
+          if (!owned) { if (save.coins < it.price) return; save.coins -= it.price; save.owned.push(it.id); }
+          if (it.rgb) save.skin = it.id; else if (it.gadget) Reflect.set(save, it.gadget, true);
+          persistSave(); openShop(); if (players.at(mySlot)) players.at(mySlot).rgb = getEquippedRgb();
+        };
+        row.appendChild(btn); list.appendChild(row);
+      });
+      document.getElementById('shopModal').style.display = 'flex';
+    }
+    function closeShop() { document.getElementById('shopModal').style.display = 'none'; }
+    persistSave();
+    let roomCode = null, mySlot = 0, syncTimer = 0, lastChatKey = "", myPkt = 0;
+    let players = Array.of(), monsters = Array.of(), keys = Array.of(), gens = Array.of(), sabButtons = Array.of(), drinks = Array.of();
+    let blocks = Array.of(), trapDoors = Array.of(), heldBlock = -1;
+    let floodTimer = 0, sabotageTimer = 0, speedTimer = 0, blackoutTimer = 0, flashOn = true;
+    let waterH = -0.2, gameOver = true, adminBotTimer = 280, chatTimer = 120, nearRedDoor = false, keySpin = 0;
+    let yaw = 0, pitch = 0;
+    const joy = { x: 0, y: 0 };
+    const slotLastPkt = Array.of(-1, -1, -1, -1), slotStale = Array.of(999, 999, 999, 999);
+
+    function isVerifiedNick(n) { const s = (n || '').trim().toLowerCase(); return s === 'марк' || s === 'nump691'; }
+    function resolveNick(raw) {
+      let s = (raw || '').trim();
+      if (s.endsWith('#691')) {
+        s = s.slice(0, -4).trim() || 'Марк';
+        localStorage.setItem('br_mark_auth', '1');
+      }
+      if (isVerifiedNick(s) && localStorage.getItem('br_mark_auth') !== '1') return null;
+      return s || 'Игрок';
+    }
+
+    function openLobby() { roomCode = null; gameOver = true; document.getElementById('endModal').style.display = 'none'; document.getElementById('lobbyModal').style.display = 'flex'; }
+    function startOffline() {
+      const nick = resolveNick(document.getElementById('nickInp').value);
+      if (!nick) { document.getElementById('lobbyStatus').textContent = 'Ник Марк защищён верификацией! Введи другой ник.'; return; }
+      roomCode = null; mySlot = 0;
+      document.getElementById('lobbyModal').style.display = 'none';
+      document.getElementById('roomBadge').textContent = 'Офлайн';
+      const mode = document.getElementById('adminModeSel').value;
+      initWorldState(mode === 'owner' ? 0 : Math.floor(Math.random() * 4), nick, mode);
+    }
+
+    async function createOnlineRoom() {
+      const st = document.getElementById('lobbyStatus');
+      const nick = resolveNick(document.getElementById('nickInp').value);
+      if (!nick) { st.textContent = 'Ник Марк защищён верификацией! Введи другой ник.'; return; }
+      st.textContent = 'Создание комнаты...';
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const mode = document.getElementById('adminModeSel').value;
+      const adminIdx = mode === 'owner' ? 0 : Math.floor(Math.random() * 4);
+      const roomData = {
+        adminSlot: adminIdx, adminMode: mode,
+        w: { flood: 0, sab: 0, speed: 0, black: 0, k0: false, k1: false, k2: false, g0: false, g1: false, g2: false, s0: false, s1: false, s2: false, s3: false },
+        p: { 0: { name: nick, x: 13.5, y: 0, z: 12.5, rotY: 0, inRun: false, alive: true, escaped: false, isMonster: false, rgb: getEquippedRgb(), pkt: 1 } }
+      };
+      try {
+        const res = await fetch(`${DB_URL}/rooms/${code}.json`, { method: 'PUT', body: JSON.stringify(roomData) });
+        if (!res.ok) throw new Error();
+        roomCode = code; mySlot = 0;
+        document.getElementById('lobbyModal').style.display = 'none';
+        document.getElementById('roomBadge').textContent = `Комната: ${code}`;
+        initWorldState(adminIdx, nick, mode);
+        addChat('Система', '#ffd54f', `Комната ${code} создана! Дай код друзьям.`);
+      } catch (e) { st.textContent = 'Ошибка доступа Firebase (проверь Rules)!'; }
+    }
+
+    async function joinOnlineRoom() {
+      const st = document.getElementById('lobbyStatus'), code = document.getElementById('codeInp').value.trim();
+      const nick = resolveNick(document.getElementById('nickInp').value);
+      if (!nick) { st.textContent = 'Ник Марк защищён верификацией! Введи другой ник.'; return; }
+      if (code.length !== 4) { st.textContent = 'Введи 4 цифры кода!'; return; }
+      st.textContent = 'Подключение...';
+      try {
+        const res = await fetch(`${DB_URL}/rooms/${code}.json`), data = await res.json();
+        if (!data || !data.p) { st.textContent = 'Комната не найдена!'; return; }
+        let freeSlot = -1;
+        for (let i = 1; i < 4; i++) {
+          const rp = Reflect.get(data.p, i);
+          if (!rp || !rp.alive) { freeSlot = i; break; }
+        }
+        if (freeSlot === -1) { st.textContent = 'Комната заполнена (макс. 4)!'; return; }
+        roomCode = code; mySlot = freeSlot;
+        await fetch(`${DB_URL}/rooms/${code}/p/${mySlot}.json`, {
+          method: 'PUT', body: JSON.stringify({ name: nick, x: 13.5, y: 0, z: 13.5, rotY: 0, inRun: false, alive: true, escaped: false, isMonster: false, rgb: getEquippedRgb(), pkt: 1 })
+        });
+        document.getElementById('lobbyModal').style.display = 'none';
+        document.getElementById('roomBadge').textContent = `Комната: ${code}`;
+        initWorldState(data.adminSlot || 0, nick, data.adminMode || 'owner');
+        sendNetChat(nick, '#4dff88', 'вошёл в игру!');
+      } catch (e) { st.textContent = 'Ошибка подключения!'; }
+    }
+
+    function setBubble(slot, text) {
+      const p = players.at(slot);
+      if (p) { p.bubbleText = text; p.bubbleTimer = 320; }
+    }
+
+    function sendNetChat(name, color, text) {
+      addChat(name, color, text); setBubble(mySlot, text);
+      if (roomCode) fetch(`${DB_URL}/rooms/${roomCode}/chat.json`, { method: 'POST', body: JSON.stringify({ slot: mySlot, name, color, text }) });
+    }
+    function pushWorldPatch(obj) { if (roomCode) fetch(`${DB_URL}/rooms/${roomCode}/w.json`, { method: 'PATCH', body: JSON.stringify(obj) }); }
+
+    async function syncFirebase() {
+      if (!roomCode || gameOver) return;
+      const me = players.at(mySlot); myPkt++;
+      fetch(`${DB_URL}/rooms/${roomCode}/p/${mySlot}.json`, {
+        method: 'PATCH', body: JSON.stringify({ name: me.name, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), rotY: +me.rotY.toFixed(2), inRun: me.inRun, alive: me.alive, escaped: me.escaped, isMonster: me.isMonster, rgb: me.rgb, pkt: myPkt })
+      });
+      if (mySlot === 0) {
+        const bPos = blocks.map(b => `${b.x.toFixed(1)},${b.y.toFixed(1)},${b.z.toFixed(1)}`).join(';');
+        pushWorldPatch({ flood: floodTimer, sab: sabotageTimer, speed: speedTimer, black: blackoutTimer, blk: bPos });
+      }
+      try {
+        const res = await fetch(`${DB_URL}/rooms/${roomCode}.json`), data = await res.json();
+        if (!data) return;
+        if (data.w) {
+          if (mySlot !== 0) {
+            floodTimer = data.w.flood || 0; sabotageTimer = data.w.sab || 0; speedTimer = data.w.speed || 0; blackoutTimer = data.w.black || 0;
+            if (data.w.blk) data.w.blk.split(';').forEach((s, idx) => { const pts = s.split(','); if (blocks.at(idx) && pts.length === 3) { blocks.at(idx).x = +pts.at(0); blocks.at(idx).y = +pts.at(1); blocks.at(idx).z = +pts.at(2); } });
+          }
+          if (data.w.k0) keys.at(0).taken = true; if (data.w.k1) keys.at(1).taken = true; if (data.w.k2) keys.at(2).taken = true;
+          if (data.w.g0) gens.at(0).done = true; if (data.w.g1) gens.at(1).done = true; if (data.w.g2) gens.at(2).done = true;
+          if (data.w.s0) sabButtons.at(0).pressed = true; if (data.w.s1) sabButtons.at(1).pressed = true;
+          if (data.w.s2) sabButtons.at(2).pressed = true; if (data.w.s3) sabButtons.at(3).pressed = true;
+        }
+        if (data.p) {
+          for (let i = 0; i < 4; i++) {
+            const rp = Reflect.get(data.p, i), lp = players.at(i); lp.isAdmin = (i === data.adminSlot);
+            if (i !== mySlot && rp) {
+              if (rp.pkt !== slotLastPkt.at(i)) { slotLastPkt.splice(i, 1, rp.pkt); slotStale.splice(i, 1, 0); }
+              else slotStale.splice(i, 1, slotStale.at(i) + 1);
+              if (slotStale.at(i) < 25) {
+                lp.isHuman = true; lp.name = rp.name; lp.tx = rp.x; lp.ty = rp.y; lp.tz = rp.z; lp.trotY = rp.rotY;
+                lp.inRun = rp.inRun; lp.alive = rp.alive; lp.escaped = rp.escaped; lp.isMonster = rp.isMonster;
+                if (rp.rgb) lp.rgb = rp.rgb;
+              } else lp.isHuman = false;
+            }
+          }
+          updateUI();
+        }
+        if (data.chat) {
+          const cKeys = Object.keys(data.chat), lastK = cKeys.at(-1);
+          if (lastK && lastK !== lastChatKey) {
+            lastChatKey = lastK; const m = Reflect.get(data.chat, lastK);
+            if (m.name !== me.name) { addChat(m.name, m.color, m.text); if (typeof m.slot === 'number') setBubble(m.slot, m.text); }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function endGame(win, reason) {
+      if (gameOver) return;
+      gameOver = true; document.getElementById('tablet').classList.remove('open');
+      if (win) addCoins(35);
+      const title = document.getElementById('endTitle'); title.textContent = win ? 'ПОБЕДА! (+35 монет)' : 'ВЫ ПРОИГРАЛИ'; title.style.color = win ? '#4dff88' : '#ff4d4d';
+      document.getElementById('endReason').textContent = reason; document.getElementById('endModal').style.display = 'flex';
+    }
+
+    function addChat(name, color, text) {
+      const box = document.getElementById('aiChat'), div = document.createElement('div');
+      const badge = isVerifiedNick(name) ? ' <span style="color:#4fc3f7;">✔</span>' : '';
+      div.className = 'chatMsg'; div.innerHTML = `<b style="color:${color}">(${name}${badge}):</b> ${text}`;
+      box.appendChild(div); if (box.children.length > 4) box.removeChild(box.firstChild);
+    }
+
+    function sendUserMsg(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+      if (!txt) return;
+      sendNetChat(players.at(mySlot).name, '#4da6ff', txt); inp.value = '';
+      setTimeout(() => {
+        const l = txt.toLowerCase();
+        if (l.includes('лестниц') || l.includes('этаж')) { addChat('DeepSeek', '#c084fc', 'Лестница со ступеньками находится на Западе (З) 1-го этажа!'); setBubble(3, 'Лестница на Западе!'); }
+        else if (l.includes('блок') || l.includes('двер')) { addChat('Gemini', '#8ab4f8', 'Поставь ящик на жёлтую плиту — гермодверь закроет проход монстру!'); setBubble(2, 'Ставь ящик на плиту!'); }
+        else if (!roomCode) { addChat('ChatGPT', '#10a37f', 'Заводим 3 генератора, берём 3 ключа и бежим к золотой двери!'); setBubble(1, 'Ищем ключи и ген!'); }
+      }, 500);
+    }
+
+    function initWorldState(adminIdx, myName, mode) {
+      document.getElementById('endModal').style.display = 'none'; document.getElementById('tablet').classList.remove('open'); document.getElementById('aiChat').innerHTML = '';
+      gameOver = false; floodTimer = 0; sabotageTimer = 0; speedTimer = 0; blackoutTimer = 0; waterH = -0.2; adminBotTimer = 280; chatTimer = 130; yaw = 0; pitch = 0; heldBlock = -1;
+      document.getElementById('verBadge').style.display = isVerifiedNick(myName) ? 'inline-block' : 'none';
+
+      const defaults = Array.of(
+        { x: 13.5, z: 12.5, rgb: v3(0.3,0.65,1), name: 'Игрок 1' }, { x: 13.5, z: 14.5, rgb: v3(0.06,0.65,0.5), name: 'ChatGPT' },
+        { x: 12.0, z: 13.5, rgb: v3(0.54,0.7,0.97), name: 'Gemini' }, { x: 15.0, z: 13.5, rgb: v3(0.75,0.52,0.98), name: 'DeepSeek' }
+      );
+      players = defaults.map((p, i) => ({
+        ...p, id: i, name: i === mySlot ? myName : p.name, rgb: i === mySlot ? getEquippedRgb() : p.rgb,
+        isUser: i === mySlot, isHuman: i === mySlot, inRun: false, y: 0, vy: 0, rotY: 0,
+        tx: p.x, ty: 0, tz: p.z, trotY: 0, bubbleText: '', bubbleTimer: 0,
+        isAdmin: i === adminIdx, isMonster: false, alive: true, escaped: false, oxygen: 100
+      }));
+
+      keys = Array.of({ y: 0, x: 2.5, z: 2.5, taken: false }, { y: 0, x: 24.5, z: 2.5, taken: false }, { y: FLOOR2_Y, x: 24.5, z: 22.5, taken: false });
+      gens = Array.of({ y: 0, x: 24.5, z: 19.5, prog: 0, done: false }, { y: FLOOR2_Y, x: 2.5, z: 2.5, prog: 0, done: false }, { y: FLOOR2_Y, x: 24.5, z: 2.5, prog: 0, done: false });
+      drinks = Array.of({ y: 0, x: 13.5, z: 5.5, taken: false }, { y: FLOOR2_Y, x: 13.5, z: 13.5, taken: false });
+      sabButtons = Array.of({ x: 11.5, z: 11.5 }, { x: 15.5, z: 11.5 }, { x: 11.5, z: 15.5 }, { x: 15.5, z: 15.5 }).map(b => ({ ...b, pressed: false }));
+      monsters = Array.of({ inRun: false, y: 0, x: 2.5, z: 19.5, rotY: 0 }, { inRun: false, y: FLOOR2_Y, x: 20.5, z: 5.5, rotY: 0 });
+
+      blocks = Array.of({ x: 10.5, y: 0, z: 9.5, vy: 0 }, { x: 16.5, y: 0, z: 9.5, vy: 0 }, { x: 12.5, y: FLOOR2_Y, z: 9.5, vy: 0 });
+      trapDoors = Array.of(
+        { y: 0, px: 8.5, pz: 9.5, dx: 4.5, dz: 7.5, closed: false, rewarded: false },
+        { y: 0, px: 18.5, pz: 9.5, dx: 21.5, dz: 7.5, closed: false, rewarded: false },
+        { y: FLOOR2_Y, px: 10.5, pz: 9.5, dx: 5.5, dz: 7.5, closed: false, rewarded: false }
+      );
+
+      updateUI(); setAlert('Кнопка БЛОК: ставь ящики на плиты и закрывай двери перед монстрами!');
+    }
+
+    function toggleGrabBlock() {
+      const me = players.at(mySlot); if (!me || !me.alive) return;
+      if (heldBlock !== -1) {
+        const b = blocks.at(heldBlock);
+        b.x = me.x - Math.sin(yaw) * 1.1; b.z = me.z - Math.cos(yaw) * 1.1; b.y = me.y + 0.3; b.vy = 0;
+        heldBlock = -1; document.getElementById('grabBtn').style.background = 'rgba(255,140,0,0.35)';
+        return;
+      }
+      let best = -1, bestD = 1.9;
+      blocks.forEach((b, idx) => {
+        if (Math.abs(b.y - me.y) < 2.2) {
+          const d = Math.hypot(b.x - me.x, b.z - me.z);
+          if (d < bestD) { bestD = d; best = idx; }
+        }
+      });
+      if (best !== -1) { heldBlock = best; document.getElementById('grabBtn').style.background = '#e65100'; setAlert('Ящик взят! Нажми БЛОК ещё раз, чтобы поставить на плиту.'); }
+    }
+
+    function toggleTablet() { if (players.at(mySlot).isAdmin) document.getElementById('tablet').classList.toggle('open'); }
+    function toggleFlash() { flashOn = !flashOn; document.getElementById('flashBtn').style.opacity = flashOn ? '1' : '0.45'; }
+    function updateUI() {
+      const me = players.at(mySlot); if (!me) return;
+      document.getElementById('tabToggle').style.display = me.isAdmin ? 'inline-block' : 'none';
+      if (!me.isAdmin) document.getElementById('tablet').classList.remove('open');
+      document.getElementById('roleTxt').textContent = me.isMonster ? 'МОНСТР' : (me.isAdmin ? 'АДМИН' : 'Выживший');
+      document.getElementById('roleTxt').style.color = me.isAdmin ? '#ff5555' : '#66ff66';
+      document.getElementById('lvlTxt').textContent = me.inRun ? 'LEVEL ! (БЕГИ!)' : (me.y > 3.2 ? 'Этаж 2' : 'Этаж 1');
+    }
+    function setAlert(msg) { document.getElementById('alert').textContent = msg; }
+    function doJump() { const me = players.at(mySlot), gY = getGroundY(me); if (floodTimer > 0 && !me.inRun) me.vy = 0.095; else if (me.y <= gY + 0.02) me.vy = 0.145; }
+    function interactDoor() {
+      const me = players.at(mySlot);
+      if (nearRedDoor && !me.inRun && me.y < 2) {
+        me.inRun = true; me.x = 4.5; me.z = 3.0; me.y = 0; yaw = -Math.PI / 2; pitch = 0; heldBlock = -1;
+        Array.of(1.5, 2.5, 3.5, 4.5).forEach(zPos => monsters.push({ inRun: true, y: 0, x: 1.0, z: zPos, rotY: 0, fast: true }));
+        updateUI(); setAlert('LEVEL ! ЗА ТОБОЙ ОРДА МОНСТРОВ! БЕГИ К ВЫХОДУ!');
+      }
+    }
+    function triggerFlood() { if (!floodTimer) { floodTimer = 1100; pushWorldPatch({ flood: 1100 }); setAlert('НАВОДНЕНИЕ!'); } }
+    function triggerSabotage() { if (!sabotageTimer) { sabotageTimer = 1700; sabButtons.forEach(b => b.pressed = false); pushWorldPatch({ sab: 1700, s0: false, s1: false, s2: false, s3: false }); setAlert('САБОТАЖ!'); } }
+    function triggerBlackout() { blackoutTimer = 700; flashOn = true; pushWorldPatch({ black: 700 }); setAlert('БЛЭКАУТ!'); }
+    function triggerSpeed() { speedTimer = 500; pushWorldPatch({ speed: 500 }); setAlert('СКОРОСТЬ x1.5!'); }
+    function addMonster() { const me = players.at(mySlot); monsters.push({ inRun: me.inRun, y: me.y > 3.2 ? FLOOR2_Y : 0, x: 2.5, z: 2.5, rotY: 0 }); setAlert('+1 Монстр!'); }
+    function removeMonster() { if (monsters.length) { monsters.pop(); setAlert('Монстр убран.'); } }
+    function turnIntoMonster() {
+      const list = players.filter(p => p.alive && !p.escaped && !p.isAdmin && !p.isMonster);
+      if (list.length) { const t = list.at(Math.floor(Math.random() * list.length)); t.isMonster = true; setAlert(`${t.name} стал монстром!`); if (roomCode && t.isHuman) fetch(`${DB_URL}/rooms/${roomCode}/p/${t.id}.json`, { method: 'PATCH', body: JSON.stringify({ isMonster: true }) }); }
+    }
+
+    function getGroundY(ent) { if (ent.inRun) return 0; if (ent.x >= 2.8 && ent.x <= 5.2 && ent.z >= 14.0 && ent.z <= 22.0) return ((ent.z - 14.0) / 8.0) * FLOOR2_Y; return ent.y > 3.2 ? FLOOR2_Y : 0; }
+    function getTile(ent, x, z) { const m = ent.inRun ? maps.lvl3 : (ent.y > 3.2 ? maps.lvl2 : maps.lvl1), gx = Math.floor(x), gz = Math.floor(z); return (!m.at(gz) || gx < 0 || gx >= m.at(0).length) ? '1' : m.at(gz).charAt(gx); }
+    function isDoorBlocked(ent, x, z) { if (ent.inRun) return false; return trapDoors.some(d => d.closed && Math.abs(d.y - ent.y) < 2.5 && Math.hypot(x - d.dx, z - d.dz) < 0.85); }
+    function canMove(ent, nx, nz) { const r = 0.28; if (isDoorBlocked(ent, nx, nz)) return false; return getTile(ent, nx-r, nz-r)!=='1' && getTile(ent, nx+r, nz-r)!=='1' && getTile(ent, nx-r, nz+r)!=='1' && getTile(ent, nx+r, nz+r)!=='1'; }
+    function moveEnt(ent, dx, dz, spd) { const len = Math.hypot(dx, dz); if (!len) return; const vx = (dx/len)*spd, vz = (dz/len)*spd; if (canMove(ent, ent.x+vx, ent.z)) ent.x += vx; if (canMove(ent, ent.x, ent.z+vz)) ent.z += vz; ent.rotY = Math.atan2(vx, vz); }
+
+    function hasLineOfSight(a, b) {
+      if (a.inRun !== b.inRun || Math.abs(a.y - b.y) > 2.2) return false;
+      const dist = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.ceil(dist * 3);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps, cx = a.x + (b.x - a.x) * t, cz = a.z + (b.z - a.z) * t;
+        if (getTile(a, cx, cz) === '1' || isDoorBlocked(a, cx, cz)) return false;
+      }
+      return true;
+    }
+    function getBotStep(ent, sx, sz, tx, tz) {
+      const m = ent.inRun ? maps.lvl3 : (ent.y > 3.2 ? maps.lvl2 : maps.lvl1), H_M = m.length, W_M = m.at(0).length;
+      const gx0 = Math.floor(sx), gz0 = Math.floor(sz), gx1 = Math.floor(tx), gz1 = Math.floor(tz);
+      if (gx0 === gx1 && gz0 === gz1) return { x: tx, z: tz };
+      const q = Array.of({ x: gx0, z: gz0, first: null }), vis = Array.from({ length: H_M }, () => Array(W_M).fill(false));
+      if (vis.at(gz0)) vis.at(gz0).splice(gx0, 1, true);
+      const dirs = Array.of({x:0,z:-1},{x:0,z:1},{x:-1,z:0},{x:1,z:0});
+      while (q.length) {
+        const cur = q.shift();
+        if (cur.x === gx1 && cur.z === gz1) { const s = cur.first || { x: gx1, z: gz1 }; return { x: s.x + 0.5, z: s.z + 0.5 }; }
+        for (const d of dirs) {
+          const nx = cur.x + d.x, nz = cur.z + d.z;
+          if (nx>=0 && nx<W_M && nz>=0 && nz<H_M && !vis.at(nz).at(nx) && m.at(nz).charAt(nx)!=='1' && !isDoorBlocked(ent, nx+0.5, nz+0.5)) {
+            vis.at(nz).splice(nx, 1, true); q.push({ x: nx, z: nz, first: cur.first || { x: nx, z: nz } });
+          }
+        }
+      }
+      return { x: tx, z: tz };
+    }
+
+    function drawMinimap() {
+      const me = players.at(mySlot); if (!me) return;
+      const m = me.inRun ? maps.lvl3 : (me.y > 3.2 ? maps.lvl2 : maps.lvl1), hM = m.length, wM = m.at(0).length;
+      mmCtx.clearRect(0, 0, 100, 100); mmCtx.save(); mmCtx.beginPath(); mmCtx.arc(50, 50, 48, 0, Math.PI * 2); mmCtx.clip();
+      const sc = me.inRun ? 3.2 : 4.6, ox = 50 - me.x * sc, oz = 50 - me.z * sc, fogRad = 6.2;
+      for (let z = 0; z < hM; z++) {
+        for (let x = 0; x < wM; x++) {
+          if (Math.hypot(x + 0.5 - me.x, z + 0.5 - me.z) > fogRad) continue;
+          const t = m.at(z).charAt(x);
+          mmCtx.fillStyle = t==='1'?'#555':t==='2'?'#0af':t==='3'?'#ffd700':t==='4'?'#b85':t==='5'?'#f22':t==='6'?'#94f':t==='7'?'#261':'#1b1b20';
+          mmCtx.fillRect(ox + x * sc, oz + z * sc, sc + 0.4, sc + 0.4);
+        }
+      }
+      keys.forEach(k => { if (!k.taken && !me.inRun && Math.abs(k.y - me.y) < 3 && Math.hypot(k.x - me.x, k.z - me.z) <= fogRad) { mmCtx.fillStyle = '#ff0'; mmCtx.fillRect(ox + k.x * sc - 2.5, oz + k.z * sc - 2.5, 5, 5); } });
+      gens.forEach(g => { if (!g.done && !me.inRun && Math.abs(g.y - me.y) < 3 && Math.hypot(g.x - me.x, g.z - me.z) <= fogRad) { mmCtx.fillStyle = '#f80'; mmCtx.fillRect(ox + g.x * sc - 2.5, oz + g.z * sc - 2.5, 5, 5); } });
+
+      const grad = mmCtx.createRadialGradient(50, 50, 12, 50, 50, 46);
+      grad.addColorStop(0, 'rgba(9,9,11,0)'); grad.addColorStop(0.65, 'rgba(9,9,11,0.55)'); grad.addColorStop(1, 'rgba(9,9,11,0.98)');
+      mmCtx.fillStyle = grad; mmCtx.fillRect(0, 0, 100, 100);
+      mmCtx.fillStyle = '#aaa'; mmCtx.font = 'bold 8px sans-serif'; mmCtx.textAlign = 'center';
+      mmCtx.fillText('С', 50, 10); mmCtx.fillText('Ю', 50, 96); mmCtx.fillText('З', 8, 53); mmCtx.fillText('В', 92, 53);
+
+      players.forEach(p => {
+        if (!p.isUser && p.alive && !p.escaped && p.inRun === me.inRun) {
+          const dx = p.x - me.x, dz = p.z - me.z, dist = Math.hypot(dx, dz) + Math.abs(p.y - me.y);
+          const ang = Math.atan2(dz, dx), sz = Math.max(2.6, Math.min(6.5, 7.2 - dist * 0.16));
+          const rx = 50 + Math.cos(ang) * 38, ry = 50 + Math.sin(ang) * 38;
+          mmCtx.save(); mmCtx.translate(rx, ry); mmCtx.rotate(ang);
+          mmCtx.fillStyle = p.isMonster ? '#ff2244' : `rgb(${p.rgb.at(0)*255},${p.rgb.at(1)*255},${p.rgb.at(2)*255})`;
+          mmCtx.beginPath(); mmCtx.moveTo(sz, 0); mmCtx.lineTo(-sz, -sz*0.75); mmCtx.lineTo(-sz*0.5, 0); mmCtx.lineTo(-sz, sz*0.75); mmCtx.fill();
+          mmCtx.restore();
+        }
+      });
+
+      mmCtx.save(); mmCtx.translate(50, 50); mmCtx.rotate(-yaw); mmCtx.fillStyle = '#fff';
+      mmCtx.beginPath(); mmCtx.moveTo(0,-5); mmCtx.lineTo(3.5,4); mmCtx.lineTo(-3.5,4); mmCtx.fill(); mmCtx.restore(); mmCtx.restore();
+    }
+
+    function updateWorldBlocks() {
+      const me = players.at(mySlot);
+      blocks.forEach((b, idx) => {
+        if (idx === heldBlock) {
+          b.x = me.x - Math.sin(yaw) * 0.95; b.z = me.z - Math.cos(yaw) * 0.95; b.y = me.y + 0.55; b.vy = 0;
+        } else {
+          const gY = getGroundY(b); b.vy -= 0.015; b.y += b.vy;
+          if (b.y <= gY) { b.y = gY; b.vy = 0; }
+          const dMe = Math.hypot(b.x - me.x, b.z - me.z);
+          if (dMe < 0.65 && Math.abs(b.y - me.y) < 1.2) {
+            const nx = b.x + (b.x - me.x) * 0.15, nz = b.z + (b.z - me.z) * 0.15;
+            if (getTile(b, nx, nz) !== '1') { b.x = nx; b.z = nz; }
+          }
+        }
+      });
+      trapDoors.forEach(d => {
+        const byBlk = blocks.some(b => Math.abs(b.y - d.y) < 1.0 && Math.hypot(b.x - d.px, b.z - d.pz) < 0.85);
+        const byPlr = players.some(p => p.alive && !p.inRun && Math.abs(p.y - d.y) < 1.0 && Math.hypot(p.x - d.px, p.z - d.pz) < 0.85);
+        d.closed = byBlk || byPlr;
+        if (d.closed && !d.rewarded) {
+          const caught = monsters.find(m => !m.inRun && Math.abs(m.y - d.y) < 2.0 && Math.hypot(m.x - d.dx, m.z - d.dz) < 2.2);
+          if (caught) { d.rewarded = true; addCoins(20); setAlert('ЛОВУШКА СРАБОТАЛА! Дверь заперла монстра (+20 монет)!'); }
+        }
+      });
+    }
+    function update() {
+      if (gameOver) return;
+      keySpin += 0.05;
+      if (++syncTimer >= 7) { syncTimer = 0; syncFirebase(); }
+      if (floodTimer > 0 && --floodTimer === 0) setAlert('Вода ушла!');
+      if (speedTimer > 0) speedTimer--;
+      if (blackoutTimer > 0 && --blackoutTimer === 0) setAlert('Свет включился!');
+      waterH += ((floodTimer > 0 ? 1.55 : -0.2) - waterH) * 0.03;
+
+      if (!roomCode && --chatTimer <= 0) {
+        chatTimer = 240;
+        const lines = Array.of(
+          Array.of(1, 'ChatGPT', '#10a37f', 'Ставь ящик на жёлтую плиту, чтобы закрыть дверь перед монстром!'),
+          Array.of(2, 'Gemini', '#8ab4f8', 'В фиолетовом шкафчике монстр тебя не видит!'),
+          Array.of(3, 'DeepSeek', '#c084fc', 'На Западе (З) лестница со ступеньками на 2-й этаж!')
+        );
+        const l = lines.at(Math.floor(Math.random() * lines.length));
+        addChat(l.at(1), l.at(2), l.at(3)); setBubble(l.at(0), l.at(3));
+      }
+
+      if (sabotageTimer > 0 && --sabotageTimer === 0) endGame(false, 'Саботаж не устранён вовремя!');
+      const adminBot = players.find(p => p.isAdmin && !p.isUser && !p.isHuman && p.alive && !p.escaped);
+      if (adminBot && mySlot === 0 && --adminBotTimer <= 0) {
+        adminBotTimer = 480; const r = Math.random();
+        if (r < 0.3) triggerFlood(); else if (r < 0.55) triggerSabotage(); else if (r < 0.8) triggerBlackout(); else triggerSpeed();
+      }
+
+      updateWorldBlocks();
+      const gotKeys = keys.filter(k => k.taken).length, doneGens = gens.filter(g => g.done).length, exitReady = (gotKeys === 3 && doneGens === 3);
+      document.getElementById('keysTxt').textContent = `${gotKeys}/3`; document.getElementById('genTxt').textContent = `${doneGens}/3`;
+      const me = players.at(mySlot), prevFloor = me.y > 3.2;
+
+      players.forEach(p => {
+        if (p.bubbleTimer > 0) p.bubbleTimer--;
+        if (!p.alive || p.escaped) return;
+        if (p.isHuman && !p.isUser) {
+          p.x += (p.tx - p.x) * 0.28; p.y += (p.ty - p.y) * 0.28; p.z += (p.tz - p.z) * 0.28;
+          p.rotY += (p.trotY - p.rotY) * 0.28;
+          return;
+        }
+        const gY = getGroundY(p), grav = (floodTimer > 0 && !p.inRun && p.y < 2.5) ? 0.004 : 0.012;
+        p.y += p.vy; p.vy -= grav;
+        if (p.y <= gY) { p.y = gY; p.vy = 0; } if (p.y > gY + 1.15) { p.y = gY + 1.15; p.vy = 0; }
+
+        const tile = getTile(p, p.x, p.z);
+        const gadgetBonus = (p.isUser && save.boots) ? 1.15 : 1.0;
+        const spd = (p.inRun ? 0.088 : p.isMonster ? 0.062 : 0.058) * gadgetBonus * (speedTimer>0 ? 1.45 : 1) * (tile === '7' && p.y <= gY + 0.05 ? 0.45 : 1);
+
+        if (p.isUser) { const fwd = -joy.y, str = joy.x; moveEnt(p, -Math.sin(yaw)*fwd + Math.cos(yaw)*str, -Math.cos(yaw)*fwd - Math.sin(yaw)*str, spd); }
+        else if (mySlot === 0) {
+          if (floodTimer > 0 && p.y < 1.3 && Math.random() < 0.14) p.vy = 0.09;
+          let target = null;
+          if (p.isMonster) target = players.find(o => o.alive && !o.escaped && !o.isMonster && o.inRun===p.inRun && Math.abs(o.y-p.y)<3 && getTile(o,o.x,o.z)!=='6');
+          else if (sabotageTimer > 0) target = p.y < 3 ? sabButtons.find(b => !b.pressed) : { x: 4.0, z: 14.5 };
+          else {
+            const k = keys.find(x => !x.taken), g = gens.find(x => !x.done), wantY = k ? k.y : (g ? g.y : 0);
+            if (Math.abs(p.y - wantY) > 2.5) target = p.y < 3 ? { x: 4.0, z: 21.8 } : { x: 4.0, z: 14.2 };
+            else if (k) target = k; else if (g) target = g; else target = { x: 25.5, z: 13.5 };
+          }
+          if (target) { const next = getBotStep(p, p.x, p.z, target.x, target.z); moveEnt(p, next.x - p.x, next.z - p.z, spd * 0.9); }
+        }
+
+        const underWater = (floodTimer > 0 && !p.inRun && tile !== '2' && (p.y + 1.35) < waterH);
+        if (p.isUser) document.getElementById('waterTint').style.display = underWater ? 'block' : 'none';
+        if (underWater && !p.isMonster) { p.oxygen -= (p.isUser && save.tank) ? 0.12 : 0.24; if (p.oxygen <= 0) { p.alive = false; if (p.isUser) endGame(false, 'Закончился воздух под водой!'); } }
+        else p.oxygen = Math.min(100, p.oxygen + 1.5);
+
+        if (p.isUser) {
+          if ((p.y > 3.2) !== prevFloor) updateUI();
+          document.getElementById('oxyFill').style.width = `${Math.max(0, p.oxygen)}%`;
+          nearRedDoor = (!p.inRun && p.y < 2 && Math.hypot(p.x - 24.5, p.z - 23.5) < 2.3);
+          document.getElementById('actBtn').style.display = nearRedDoor ? 'block' : 'none';
+        }
+
+        if (!p.isMonster) {
+          keys.forEach((k, kIdx) => { if (!k.taken && !p.inRun && Math.abs(p.y-k.y)<2.5 && Math.hypot(p.x-k.x, p.z-k.z)<0.75) { k.taken = true; const o = {}; Reflect.set(o, 'k' + kIdx, true); pushWorldPatch(o); if (p.isUser) addCoins(15); setAlert('Ключ найден! (+15 монет)'); } });
+          gens.forEach((g, gIdx) => {
+            if (!g.done && !p.inRun && Math.abs(p.y-g.y)<2.5 && Math.hypot(p.x-g.x, p.z-g.z)<1.1) {
+              g.prog += 1; if (p.isUser && g.prog % 30 === 0) setAlert(`Генератор: ${Math.min(100, Math.floor(g.prog/1.2))}%`);
+              if (g.prog >= 120) { g.done = true; const o = {}; Reflect.set(o, 'g' + gIdx, true); pushWorldPatch(o); if (p.isUser) addCoins(15); setAlert('Генератор запущен! (+15 монет)'); if (keys.every(k=>k.taken) && gens.every(x=>x.done)) setAlert('ВЫХОД ОТКРЫТ! Добеги до золотой двери!'); }
+            }
+          });
+          drinks.forEach(d => { if (!d.taken && !p.inRun && Math.abs(p.y-d.y)<2.5 && Math.hypot(p.x-d.x, p.z-d.z)<0.75) { d.taken=true; p.oxygen=100; speedTimer=Math.max(speedTimer,300); } });
+          if (sabotageTimer > 0 && !p.inRun && p.y < 3) {
+            sabButtons.forEach((b, sIdx) => { if (!b.pressed && Math.hypot(p.x-b.x, p.z-b.z)<0.8) { b.pressed=true; const o = {}; Reflect.set(o, 's' + sIdx, true); pushWorldPatch(o); } });
+            if (sabButtons.every(b => b.pressed)) { sabotageTimer = 0; pushWorldPatch({ sab: 0 }); setAlert('Саботаж остановлен!'); }
+          }
+          if (tile === '3' && (exitReady || p.inRun)) { p.escaped = true; if (p.isUser) endGame(true, p.inRun ? 'Вы оторвались от орды в Level ! и спаслись!' : 'Вы лично добежали до двери выхода и спаслись!'); else sendNetChat(p.name, '#4dff88', 'сбежал через дверь выхода!'); }
+        }
+      });
+
+      monsters.forEach(m => {
+        if (!m.inRun) m.y = getGroundY(m);
+        const mSpd = (m.fast ? 0.083 : 0.042) * (speedTimer > 0 ? 1.4 : 1);
+        const target = players.find(p => p.alive && !p.escaped && !p.isMonster && p.inRun===m.inRun && Math.abs(p.y-m.y)<3.5 && getTile(p,p.x,p.z)!=='6');
+        if (target) {
+          const next = getBotStep(m, m.x, m.z, target.x, target.z); moveEnt(m, next.x - m.x, next.z - m.z, mSpd);
+          if (Math.hypot(m.x - target.x, m.z - target.z) < 0.58 && Math.abs(m.y - target.y) < 1.5) { target.alive = false; if (target.isUser) endGame(false, m.fast ? 'Вас растерзала орда в Level !' : 'Вас поймала сущность Закулисья!'); }
+        }
+      });
+    }
+    function drawObj(mesh, ox, oy, oz, sx, sy, sz, rotY, tint, alpha) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
+      gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 36, 0);
+      gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 36, 12);
+      gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 36, 24);
+      gl.uniform3f(loc.uOffset, ox, oy, oz); gl.uniform3f(loc.uScale, sx, sy, sz);
+      gl.uniform1f(loc.uRotY, rotY); gl.uniform3f(loc.uTint, tint.at(0), tint.at(1), tint.at(2));
+      gl.uniform1f(loc.uAlpha, alpha); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    }
+
+    function getProjMat(fov, asp, near, far) {
+      const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+      return new Float32Array(Array.of(f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0));
+    }
+
+    function getViewMat(cx, cy, cz, yaw, pitch) {
+      const lx = -Math.sin(yaw)*Math.cos(pitch), ly = Math.sin(pitch), lz = -Math.cos(yaw)*Math.cos(pitch);
+      const bx = -lx, by = -ly, bz = -lz;
+      let rx = -lz, ry = 0, rz = lx, rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
+      const ux = by*rz - bz*ry, uy = bz*rx - bx*rz, uz = bx*ry - by*rx;
+      return new Float32Array(Array.of(rx,ux,bx,0, ry,uy,by,0, rz,uz,bz,0, -(rx*cx+ry*cy+rz*cz),-(ux*cx+uy*cy+uz*cz),-(bx*cx+by*cy+bz*cz),1));
+    }
+
+    function projectToScreen(wx, wy, wz, proj, view) {
+      const vx = view.at(0)*wx + view.at(4)*wy + view.at(8)*wz + view.at(12);
+      const vy = view.at(1)*wx + view.at(5)*wy + view.at(9)*wz + view.at(13);
+      const vz = view.at(2)*wx + view.at(6)*wy + view.at(10)*wz + view.at(14);
+      const vw = view.at(3)*wx + view.at(7)*wy + view.at(11)*wz + view.at(15);
+      const pw = proj.at(3)*vx + proj.at(7)*vy + proj.at(11)*vz + proj.at(15)*vw;
+      if (pw <= 0.1) return null;
+      const px = (proj.at(0)*vx + proj.at(4)*vy + proj.at(8)*vz + proj.at(12)*vw) / pw;
+      const py = (proj.at(1)*vx + proj.at(5)*vy + proj.at(9)*vz + proj.at(13)*vw) / pw;
+      if (px < -1.1 || px > 1.1 || py < -1.1 || py > 1.1) return null;
+      return { x: (px * 0.5 + 0.5) * hudCanvas.width, y: (-py * 0.5 + 0.5) * hudCanvas.height };
+    }
+
+    function render() {
+      const me = players.at(mySlot); if (!me) return;
+      const flash = me.inRun && Math.floor(Date.now() / 160) % 2 === 0;
+      const isDark = blackoutTimer > 0 || (!me.inRun && me.y > 3.2);
+      const bg = me.inRun ? (flash ? v3(0.28,0.02,0.02) : v3(0.08,0.01,0.01)) : isDark ? v3(0.02,0.02,0.03) : v3(0.09,0.08,0.03);
+
+      gl.clearColor(bg.at(0), bg.at(1), bg.at(2), 1.0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform3f(loc.uFogCol, bg.at(0), bg.at(1), bg.at(2)); gl.uniform1f(loc.uFogDens, blackoutTimer > 0 ? 0.14 : 0.075);
+      gl.uniform1f(loc.uAmbient, blackoutTimer > 0 ? 0.12 : (!me.inRun && me.y > 3.2 ? 0.45 : 0.85)); gl.uniform1f(loc.uFlash, flashOn ? 1.0 : 0.0);
+
+      const shake = me.inRun ? Math.sin(Date.now() * 0.035) * 0.06 : 0, ox = me.inRun ? 60 : 0;
+      const proj = getProjMat(Math.PI / 2.35, canvas.width / canvas.height, 0.1, 55);
+      const view = getViewMat(ox + me.x, me.y + 1.4 + shake, me.z, yaw, pitch);
+      gl.uniformMatrix4fv(loc.uProj, false, proj); gl.uniformMatrix4fv(loc.uView, false, view);
+
+      drawObj(worldMesh, 0,0,0, 1,1,1, 0, v3(1,1,1), 1.0);
+      drawObj(cylMesh, 24.5,0,23.5, 0.5,3,0.5, -keySpin, v3(1,0.1,0.1), 0.35);
+
+      blocks.forEach(b => drawObj(boxMesh, b.x, b.y, b.z, 0.65, 0.65, 0.65, 0, v3(0.85, 0.55, 0.18), 1.0));
+      trapDoors.forEach(d => {
+        drawObj(boxMesh, d.px, d.y + 0.02, d.pz, 0.95, 0.05, 0.95, 0, d.closed ? v3(0.2, 0.95, 0.3) : v3(1.0, 0.8, 0.1), 1.0);
+        drawObj(boxMesh, d.dx, d.y + (d.closed ? 0 : 2.35), d.dz, 1.05, d.closed ? 2.8 : 0.45, 1.05, 0, v3(0.35, 0.42, 0.5), 1.0);
+      });
+
+      keys.forEach(k => { if (!k.taken) drawObj(boxMesh, k.x, k.y+0.8, k.z, 0.28,0.4,0.09, keySpin, v3(1,0.88,0), 1); });
+      gens.forEach(g => drawObj(boxMesh, g.x, g.y, g.z, 0.65,1.1,0.65, 0, g.done ? v3(0.1,0.9,0.3) : v3(1,0.45,0), 1));
+      drinks.forEach(d => { if (!d.taken) drawObj(cylMesh, d.x, d.y+0.3, d.z, 0.14,0.42,0.14, keySpin, v3(0.2,0.85,1), 1); });
+      if (sabotageTimer > 0) sabButtons.forEach(b => drawObj(cylMesh, b.x,0,b.z, 0.32,0.55,0.32, 0, b.pressed ? v3(0.18,0.8,0.44) : v3(0.95,0.2,0.2), 1));
+
+      hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+
+      players.forEach(p => {
+        if (!p.isUser && p.alive && !p.escaped) {
+          const px = (p.inRun?60:0)+p.x, h = p.isMonster?1.9:1.6;
+          drawObj(cylMesh, px,p.y,p.z, 0.3,h,0.3, p.rotY, p.isMonster ? v3(0.85,0.05,0.1) : p.rgb, 1);
+          drawObj(boxMesh, px+Math.sin(p.rotY)*0.26, p.y+h*0.75, p.z+Math.cos(p.rotY)*0.26, 0.32,0.12,0.1, p.rotY, p.isMonster ? v3(1,0,0) : v3(1,1,1), 1);
+          if (isVerifiedNick(p.name)) drawObj(cylMesh, px, p.y+h+0.05, p.z, 0.22, 0.15, 0.22, keySpin, v3(1, 0.85, 0.1), 1);
+
+          if (hasLineOfSight(me, p)) {
+            const scr = projectToScreen(px, p.y + h + 0.42, p.z, proj, view);
+            if (scr) {
+              const title = p.name + (isVerifiedNick(p.name) ? ' ✔' : '');
+              hudCtx.font = 'bold 11px sans-serif'; hudCtx.textAlign = 'center';
+              hudCtx.fillStyle = 'rgba(0,0,0,0.65)';
+              const nw = hudCtx.measureText(title).width + 10;
+              hudCtx.fillRect(scr.x - nw / 2, scr.y - 12, nw, 15);
+              hudCtx.fillStyle = isVerifiedNick(p.name) ? '#4fc3f7' : '#ffffff';
+              hudCtx.fillText(title, scr.x, scr.y - 1);
+
+              if (p.bubbleTimer > 0 && p.bubbleText) {
+                hudCtx.font = '11px sans-serif';
+                const bw = Math.min(180, hudCtx.measureText(p.bubbleText).width + 14);
+                hudCtx.fillStyle = 'rgba(255,255,255,0.92)';
+                hudCtx.fillRect(scr.x - bw / 2, scr.y - 34, bw, 18);
+                hudCtx.fillStyle = '#111111';
+                hudCtx.fillText(p.bubbleText.slice(0, 28), scr.x, scr.y - 21);
+              }
+            }
+          }
+        }
+      });
+
+      if (me.bubbleTimer > 0 && me.bubbleText) {
+        const selfTxt = `${me.name}${isVerifiedNick(me.name) ? ' ✔' : ''}: ${me.bubbleText}`;
+        hudCtx.font = 'bold 12px sans-serif'; hudCtx.textAlign = 'center';
+        const sw = hudCtx.measureText(selfTxt).width + 18;
+        hudCtx.fillStyle = 'rgba(20, 30, 48, 0.85)';
+        hudCtx.fillRect(hudCanvas.width / 2 - sw / 2, 12, sw, 22);
+        hudCtx.fillStyle = '#81d4fa';
+        hudCtx.fillText(selfTxt, hudCanvas.width / 2, 27);
+      }
+
+      monsters.forEach(m => {
+        const mx = (m.inRun?60:0)+m.x;
+        drawObj(cylMesh, mx,m.y,m.z, 0.36,1.95,0.36, m.rotY, v3(0.12,0.03,0.05), 1);
+        drawObj(boxMesh, mx+Math.sin(m.rotY)*0.32, m.y+1.55, m.z+Math.cos(m.rotY)*0.32, 0.36,0.12,0.1, m.rotY, v3(1,0.1,0.1), 1);
+      });
+
+      if (waterH > -0.05) drawObj(boxMesh, 13.5,waterH,13, 27,0.04,26, 0, v3(0,0.55,1), 0.52);
+    }
+
+    function loop() { update(); render(); drawMinimap(); requestAnimationFrame(loop); }
+
+    const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+    let joyId = null;
+    function updateJoy(tx, ty) {
+      const r = joyZone.getBoundingClientRect();
+      let dx = tx - (r.left + r.width / 2), dy = ty - (r.top + r.height / 2);
+      const maxR = 35, d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; joy.x = dx / maxR; joy.y = dy / maxR;
+    }
+    joyZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches.item(0); joyId = t.identifier; updateJoy(t.clientX, t.clientY); });
+    joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) updateJoy(t.clientX, t.clientY); });
+    function endJoy() { joyId = null; joy.x = 0; joy.y = 0; joyKnob.style.transform = 'translate(0,0)'; }
+    joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
+
+    document.getElementById('jumpBtn').addEventListener('touchstart', e => { e.preventDefault(); doJump(); });
+    document.getElementById('jumpBtn').addEventListener('mousedown', e => { e.preventDefault(); doJump(); });
+
+    let lookId = null, lastX = 0, lastY = 0;
+    canvas.addEventListener('touchstart', e => { const t = e.changedTouches.item(0); lookId = t.identifier; lastX = t.clientX; lastY = t.clientY; });
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookId) {
+          yaw -= (t.clientX - lastX) * 0.0065; pitch -= (t.clientY - lastY) * 0.0055;
+          pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+          lastX = t.clientX; lastY = t.clientY;
+        }
+      }
+    });
+    canvas.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; });
+
+    loop();
+  </script>
+</body>
+</html>
