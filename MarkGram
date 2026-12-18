@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MarkGram v2.2</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    header { background: #1e293b; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .profile-trigger { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .avatar-circle { width: 38px; height: 38px; border-radius: 50%; background: #334155; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; border: 2px solid #38bdf8; flex-shrink: 0; }
+    .avatar-circle img, .msg-ava img { width: 100%; height: 100%; object-fit: cover; }
+    .user-info { font-size: 14px; }
+    .user-id { color: #38bdf8; font-weight: bold; font-size: 12px; }
+    .vk-badge { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; background: #2688eb; border-radius: 50%; vertical-align: middle; margin-left: 3px; }
+    .balance-badge { background: #f59e0b; color: #0f172a; font-weight: bold; padding: 6px 12px; border-radius: 20px; font-size: 14px; }
+    #login-screen { position: fixed; inset: 0; background: #0f172a; z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+    #login-screen h1 { margin-bottom: 10px; color: #38bdf8; }
+    input, select { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 15px; outline: none; }
+    button { background: #38bdf8; color: #0f172a; border: none; padding: 10px 14px; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; }
+    button:active { transform: scale(0.98); }
+    button.danger { background: #ef4444; color: #fff; }
+    button.secondary { background: #334155; color: #f8fafc; }
+    main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+    .tab-content { display: none; flex: 1; flex-direction: column; height: 100%; }
+    .tab-content.active { display: flex; }
+    .pin-banner { background: #1e293b; border-bottom: 1px solid #38bdf8; border-left: 4px solid #38bdf8; padding: 7px 12px; display: none; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+    .pin-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 85%; align-self: flex-start; }
+    .msg-row.mine { align-self: flex-end; flex-direction: row-reverse; }
+    .msg-ava { width: 28px; height: 28px; border-radius: 50%; background: #334155; display: flex; align-items: center; justify-content: center; font-size: 14px; overflow: hidden; flex-shrink: 0; }
+    .msg { padding: 9px 13px; border-radius: 14px; background: #1e293b; word-wrap: break-word; cursor: pointer; }
+    .msg-row.mine .msg { background: #0284c7; }
+    .msg-meta { font-size: 11px; opacity: 0.9; margin-bottom: 3px; }
+    .reply-quote { background: rgba(0,0,0,0.28); border-left: 3px solid #38bdf8; padding: 4px 8px; border-radius: 6px; font-size: 11px; margin-bottom: 5px; opacity: 0.9; }
+    .reactions-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .react-pill { background: rgba(15,23,42,0.6); border: 1px solid #475569; border-radius: 12px; padding: 2px 7px; font-size: 12px; }
+    .msg-ticks { font-size: 11px; text-align: right; margin-top: 2px; opacity: 0.85; font-weight: bold; }
+    .ticks-read { color: #a5f3fc; }
+    .msg-system { align-self: center; background: #334155; color: #fbbf24; font-size: 12px; padding: 6px 12px; border-radius: 10px; text-align: center; }
+    .reply-preview { background: #1e293b; border-top: 1px solid #334155; border-left: 4px solid #38bdf8; padding: 6px 12px; display: none; justify-content: space-between; align-items: center; font-size: 12px; }
+    .sticker-drawer { background: #1e293b; border-top: 1px solid #334155; height: 210px; display: none; flex-direction: column; }
+    .sticker-drawer.open { display: flex; }
+    .sticker-tabs { display: flex; border-bottom: 1px solid #334155; }
+    .sticker-tabs button { flex: 1; background: transparent; color: #94a3b8; border-radius: 0; padding: 8px; font-size: 12px; }
+    .sticker-tabs button.active { color: #38bdf8; border-bottom: 2px solid #38bdf8; }
+    .sticker-grid { flex: 1; overflow-y: auto; padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .sticker-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; text-align: center; font-size: 12px; }
+    .input-bar { display: flex; gap: 6px; padding: 8px 10px; background: #1e293b; border-top: 1px solid #334155; align-items: center; }
+    .input-bar input { flex: 1; border-radius: 20px; background: #0f172a; padding: 10px 14px; }
+    .top-bar { display: flex; gap: 6px; padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; align-items: center; }
+    .top-bar input { flex: 1; padding: 8px 10px; background: #0f172a; }
+    .room-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .room-item { background: #1e293b; padding: 12px 14px; border-radius: 12px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .card { background: #1e293b; margin: 12px; padding: 16px; border-radius: 14px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 10px; }
+    .history-list { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .history-item { background: #1e293b; padding: 10px 12px; border-radius: 10px; font-size: 13px; border-left: 3px solid #38bdf8; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 90; display: none; justify-content: center; align-items: center; padding: 16px; }
+    .modal.open { display: flex; }
+    .modal-box { background: #1e293b; width: 100%; max-width: 340px; padding: 18px; border-radius: 16px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 12px; max-height: 85dvh; overflow-y: auto; }
+    .ava-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .ava-opt { font-size: 24px; padding: 6px; background: #0f172a; border-radius: 10px; text-align: center; cursor: pointer; border: 2px solid transparent; }
+    .ava-opt.selected { border-color: #38bdf8; }
+    .react-picker { display: flex; justify-content: space-between; background: #0f172a; padding: 8px; border-radius: 12px; }
+    .react-picker span { font-size: 22px; cursor: pointer; padding: 2px 5px; }
+    nav { display: flex; background: #1e293b; border-top: 1px solid #334155; }
+    nav button { flex: 1; background: transparent; color: #94a3b8; border-radius: 0; padding: 12px 4px; font-size: 12px; }
+    nav button.active { color: #38bdf8; border-top: 2px solid #38bdf8; }
+  </style>
+</head>
+<body>
+  <div id="login-screen">
+    <h1>MarkGram v2.2</h1>
+    <p style="color:#94a3b8; margin-bottom:16px; text-align:center;">Введи ник, чтобы получить ID и 100 жетонов</p>
+    <input type="text" id="nick-input" placeholder="Твой ник..." maxlength="24" style="max-width:300px; margin-bottom:14px;">
+    <button id="login-btn">Войти</button>
+  </div>
+
+  <header>
+    <div class="profile-trigger" onclick="openProfileModal()">
+      <div id="header-ava" class="avatar-circle">😎</div>
+      <div class="user-info">
+        <div id="header-nick" style="font-weight:bold;">Гость</div>
+        <div class="user-id" onclick="event.stopPropagation(); copyId()">ID: <span id="header-id">-----</span> ✎</div>
+      </div>
+    </div>
+    <div class="balance-badge">🪙 <span id="header-tokens">0</span></div>
+  </header>
+
+  <main>
+    <section id="tab-global" class="tab-content active">
+      <div id="global-chat" class="chat-box"></div>
+      <div id="reply-bar-global" class="reply-preview"><span id="reply-text-global">↩️ Ответ</span><button class="secondary" style="padding:2px 7px;" onclick="cancelReply()">✕</button></div>
+      <div class="input-bar">
+        <button class="secondary" style="padding:9px 11px;" onclick="toggleStickerDrawer('global')">😊</button>
+        <input type="text" id="global-input" placeholder="Сообщение в общий чат..." onkeypress="if(event.key==='Enter') sendMsg('global')">
+        <button onclick="sendMsg('global')">➤</button>
+      </div>
+    </section>
+
+    <section id="tab-dm" class="tab-content">
+      <div id="dm-list-view" style="display:flex; flex-direction:column; height:100%;">
+        <div class="top-bar"><input type="number" id="friend-id-input" placeholder="Добавить друга по ID (5 цифр)"><button onclick="addAndOpenFriend()">Открыть</button></div>
+        <div id="friends-directory" class="room-list"></div>
+      </div>
+      <div id="dm-chat-view" style="display:none; flex-direction:column; height:100%;">
+        <div class="top-bar" style="justify-content:space-between;">
+          <button class="secondary" style="padding:6px 10px;" onclick="exitDmChat()">← Назад</button>
+          <div style="text-align:center; overflow:hidden;"><div id="dm-header-title" style="font-weight:bold; font-size:14px;">Друг</div><div id="dm-typing-status" style="font-size:11px; color:#38bdf8; height:14px;"></div></div>
+          <button class="danger" style="padding:6px 10px; font-size:12px;" onclick="removeCurrentFriend()">Удалить</button>
+        </div>
+        <div id="dm-pin-banner" class="pin-banner"><div id="dm-pin-text" class="pin-text">📌 Закреп</div><button class="secondary" style="padding:3px 7px; font-size:11px;" onclick="unpinCurrent('dm')">✕</button></div>
+        <div id="dm-chat" class="chat-box"></div>
+        <div id="reply-bar-dm" class="reply-preview"><span id="reply-text-dm">↩️ Ответ</span><button class="secondary" style="padding:2px 7px;" onclick="cancelReply()">✕</button></div>
+        <div class="input-bar">
+          <button class="secondary" style="padding:9px 11px;" onclick="toggleStickerDrawer('dm')">😊</button>
+          <input type="text" id="dm-input" placeholder="Личное сообщение..." oninput="notifyTyping()" onkeypress="if(event.key==='Enter') sendMsg('dm')">
+          <button onclick="sendMsg('dm')">➤</button>
+        </div>
+      </div>
+    </section>
+    <section id="tab-rooms" class="tab-content">
+      <div id="rooms-list-view" style="display:flex; flex-direction:column; height:100%;">
+        <div class="top-bar"><input type="text" id="room-search-input" placeholder="Поиск публичных или код..." oninput="renderRoomsDirectory()"><button onclick="joinByCodeInput()">Войти</button><button class="secondary" onclick="openCreateRoomModal()">+</button></div>
+        <div id="rooms-directory" class="room-list"></div>
+      </div>
+      <div id="rooms-chat-view" style="display:none; flex-direction:column; height:100%;">
+        <div class="top-bar" style="justify-content:space-between;">
+          <button class="secondary" style="padding:6px 10px;" onclick="exitRoomChat()">← Назад</button>
+          <div id="room-header-title" style="font-weight:bold; font-size:14px;">Комната</div>
+          <button class="secondary" style="padding:6px 10px;" onclick="openRoomManageModal()">⚙️</button>
+        </div>
+        <div id="room-pin-banner" class="pin-banner"><div id="room-pin-text" class="pin-text">📌 Закреп</div><button id="room-unpin-btn" class="secondary" style="padding:3px 7px; font-size:11px;" onclick="unpinCurrent('room')">✕</button></div>
+        <div id="room-chat" class="chat-box"></div>
+        <div id="reply-bar-room" class="reply-preview"><span id="reply-text-room">↩️ Ответ</span><button class="secondary" style="padding:2px 7px;" onclick="cancelReply()">✕</button></div>
+        <div id="room-input-bar" class="input-bar">
+          <button class="secondary" style="padding:9px 11px;" onclick="toggleStickerDrawer('room')">😊</button>
+          <input type="text" id="room-input" placeholder="Написать..." onkeypress="if(event.key==='Enter') sendMsg('room')">
+          <button onclick="sendMsg('room')">➤</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-bank" class="tab-content">
+      <div class="card">
+        <h2 style="font-size:17px; color:#f59e0b;">🏦 Перевод жетонов</h2>
+        <input type="number" id="transfer-id" placeholder="ID получателя">
+        <input type="number" id="transfer-amount" placeholder="Сумма жетонов">
+        <button style="background:#f59e0b;" onclick="transferTokens()">Отправить жетоны</button>
+      </div>
+      <h3 style="padding: 0 14px 8px; font-size: 14px; color: #94a3b8;">Последние операции</h3>
+      <div id="bank-history" class="history-list"></div>
+    </section>
+  </main>
+
+  <div id="sticker-drawer" class="sticker-drawer">
+    <div class="sticker-tabs">
+      <button id="st-tab-ai" class="active" onclick="renderStickerPack('ai')">🎨 ИИ-Стикеры</button>
+      <button id="st-tab-gif" onclick="renderStickerPack('gif')">🎞️ ИИ-Гифки</button>
+      <button id="st-tab-meme" onclick="renderStickerPack('meme')">😂 Мемы</button>
+      <button style="max-width:44px; color:#ef4444;" onclick="closeStickerDrawer()">✕</button>
+    </div>
+    <div id="sticker-grid" class="sticker-grid"></div>
+  </div>
+
+  <nav>
+    <button id="nav-global" class="active" onclick="switchTab('global')">🌍 Чат</button>
+    <button id="nav-dm" onclick="switchTab('dm')">💬 Друг</button>
+    <button id="nav-rooms" onclick="switchTab('rooms')">📢 Каналы</button>
+    <button id="nav-bank" onclick="switchTab('bank')">🪙 Банк</button>
+  </nav>
+  <div id="profile-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8;">✏️ Профиль</h3>
+      <input type="text" id="edit-nick" placeholder="Новый ник" maxlength="24">
+      <div style="font-size:13px; color:#94a3b8;">Выбери аватарку:</div>
+      <div class="ava-grid" id="ava-presets"></div>
+      <label style="background:#334155; padding:10px; border-radius:10px; text-align:center; font-size:13px; cursor:pointer;">🖼️ Загрузить фото из галереи<input type="file" accept="image/*" style="display:none;" onchange="handleGalleryAva(event)"></label>
+      <div style="display:flex; gap:8px;"><button style="flex:1;" onclick="saveProfile()">Сохранить</button><button class="secondary" onclick="closeModal('profile-modal')">Закрыть</button></div>
+    </div>
+  </div>
+
+  <div id="create-room-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8;">➕ Создать группу или канал</h3>
+      <input type="text" id="new-room-name" placeholder="Название..." maxlength="24">
+      <select id="new-room-type"><option value="group">👥 Группа (пишут все)</option><option value="channel">📢 Канал (пишут только владелец и админы)</option></select>
+      <select id="new-room-privacy"><option value="public">🌍 Публичный (виден в поиске)</option><option value="private">🔒 Приватный (вход только по коду)</option></select>
+      <div style="display:flex; gap:8px;"><button style="flex:1;" onclick="createRoom()">Создать</button><button class="secondary" onclick="closeModal('create-room-modal')">Отмена</button></div>
+    </div>
+  </div>
+
+  <div id="room-manage-modal" class="modal">
+    <div class="modal-box">
+      <h3 id="manage-room-name" style="color:#38bdf8;">Управление</h3>
+      <div id="manage-room-info" style="font-size:13px; color:#94a3b8;"></div>
+      <div id="owner-admin-controls" style="display:none; flex-direction:column; gap:8px; border-top:1px solid #334155; padding-top:10px;">
+        <div style="font-size:13px; font-weight:bold; color:#fbbf24;">👑 Панель владельца:</div>
+        <div style="font-size:12px; color:#94a3b8;">Кто может закреплять сообщения:</div>
+        <select id="room-pin-perm" onchange="updateRoomPinPerm()"><option value="all">👥 Все участники</option><option value="staff">🛡️ Только владелец и админы</option><option value="none">🚫 Запретить закреп всем</option></select>
+        <div style="display:flex; gap:6px;"><input type="number" id="new-admin-id" placeholder="ID игрока для админки"><button onclick="addRoomAdmin()">+ Админ</button></div>
+      </div>
+      <div style="font-size:13px; font-weight:bold;">Руководство:</div>
+      <div id="room-staff-list" style="display:flex; flex-direction:column; gap:6px; font-size:13px;"></div>
+      <button class="danger" onclick="leaveCurrentRoom()">Выйти из группы/канала</button>
+      <button class="secondary" onclick="closeModal('room-manage-modal')">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="msg-action-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8;">Реакция и действия</h3>
+      <div class="react-picker"><span onclick="toggleReaction('❤️')">❤️</span><span onclick="toggleReaction('😂')">😂</span><span onclick="toggleReaction('🔥')">🔥</span><span onclick="toggleReaction('👍')">👍</span><span onclick="toggleReaction('😱')">😱</span><span onclick="toggleReaction('💀')">💀</span></div>
+      <button onclick="startReply()">↩️ Ответить</button>
+      <button id="pin-msg-btn" style="background:#f59e0b;" onclick="pinSelectedMsg()">📌 Закрепить</button>
+      <button class="secondary" onclick="deleteForMe()">🗑️ Удалить только у себя</button>
+      <button id="del-all-btn" class="danger" onclick="deleteForAll()">🗑️ Удалить у всех</button>
+      <button class="secondary" onclick="closeModal('msg-action-modal')">Отмена</button>
+    </div>
+  </div>
+  <script>
+    const SECRET_NICK = "Маратик679911";
+    const DB_BASE = ["ht", "tps://", "project-2565799238130178656-default-rtdb", ".europe-west1.firebasedatabase.app/markgram/"].join("");
+    const AVA_LIST = ["😎", "🦊", "🐱", "🐶", "🦁", "🐸", "🤖", "👾", "🔥", "👑"];
+    const VK_TICK = '<span class="vk-badge"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6.2L4.8 8.5L9.5 3.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+
+    const AI_MEDIA = {
+      ai: [
+        { id: "st_sigma", title: "Сигма-кот", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="52" r="38" fill="#334155"/><polygon points="18,30 28,8 42,24" fill="#334155"/><polygon points="82,30 72,8 58,24" fill="#334155"/><rect x="20" y="40" width="26" height="12" rx="3" fill="#000"/><rect x="54" y="40" width="26" height="12" rx="3" fill="#000"/><line x1="46" y1="45" x2="54" y2="45" stroke="#38bdf8" stroke-width="3"/><path d="M38 68 Q52 75 64 64" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/></svg>` },
+        { id: "st_rich", title: "Жетоны!", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="50" r="38" fill="#f59e0b" stroke="#fef08a" stroke-width="4"/><text x="50" y="62" font-size="36" font-weight="bold" text-anchor="middle" fill="#0f172a">M</text><circle cx="22" cy="24" r="8" fill="#fde047"/><circle cx="80" cy="28" r="6" fill="#fde047"/></svg>` },
+        { id: "st_brain", title: "Мегамозг", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="55" r="34" fill="#f472b6"/><path d="M30 45 Q50 20 70 45" stroke="#fbcfe8" stroke-width="5" fill="none"/><circle cx="38" cy="58" r="5" fill="#0f172a"/><circle cx="62" cy="58" r="5" fill="#0f172a"/><path d="M42 72 L58 72" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/></svg>` },
+        { id: "st_fire", title: "Имба", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><path d="M50 10 C72 35 85 52 75 76 C65 92 35 92 25 76 C15 52 32 38 42 25 C42 38 52 38 50 10 Z" fill="#f97316"/><path d="M50 38 C62 52 66 64 60 76 C54 85 46 85 40 76 C34 64 40 52 50 38 Z" fill="#fde047"/></svg>` },
+        { id: "st_bot", title: "ИИ-Бро", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><rect x="22" y="28" width="56" height="50" rx="12" fill="#38bdf8"/><line x1="50" y1="12" x2="50" y2="28" stroke="#94a3b8" stroke-width="4"/><circle cx="50" cy="10" r="5" fill="#ef4444"/><circle cx="38" cy="48" r="7" fill="#0f172a"/><circle cx="62" cy="48" r="7" fill="#0f172a"/><rect x="35" y="64" width="30" height="6" rx="3" fill="#0f172a"/></svg>` },
+        { id: "st_pepe", title: "Шок", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><ellipse cx="50" cy="58" rx="38" ry="30" fill="#22c55e"/><circle cx="36" cy="34" r="13" fill="#fff"/><circle cx="64" cy="34" r="13" fill="#fff"/><circle cx="36" cy="34" r="6" fill="#000"/><circle cx="64" cy="34" r="6" fill="#000"/><ellipse cx="50" cy="68" rx="14" ry="8" fill="#ef4444"/></svg>` }
+      ],
+      gif: [
+        { id: "gif_heart", title: "Пульс ❤️", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><path d="M50 82 C20 62 12 40 26 26 C38 14 50 28 50 28 C50 28 62 14 74 26 C88 40 80 62 50 82 Z" fill="#ef4444"><animateTransform attributeName="transform" type="scale" values="1;1.15;1" dur="0.7s" repeatCount="indefinite" additive="sum" origin="50 50"/></path></svg>` },
+        { id: "gif_coin", title: "Жетон 360°", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><ellipse cx="50" cy="50" rx="34" ry="34" fill="#f59e0b" stroke="#fef08a" stroke-width="4"><animate attributeName="rx" values="34;6;34" dur="1.2s" repeatCount="indefinite"/></ellipse><text x="50" y="58" font-size="26" font-weight="bold" text-anchor="middle" fill="#0f172a">🪙</text></svg>` },
+        { id: "gif_radar", title: "Кибер-пульс", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="50" r="10" fill="#38bdf8"/><circle cx="50" cy="50" r="12" fill="none" stroke="#38bdf8" stroke-width="3"><animate attributeName="r" values="12;42" dur="1.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.3s" repeatCount="indefinite"/></circle></svg>` },
+        { id: "gif_dance", title: "Флекс-бот", svg: `<svg viewBox="0 0 100 100" width="84" height="84"><g><animateTransform attributeName="transform" type="rotate" values="-12 50 70;12 50 70;-12 50 70" dur="0.6s" repeatCount="indefinite"/><rect x="28" y="25" width="44" height="44" rx="10" fill="#a855f7"/><circle cx="40" cy="44" r="5" fill="#fff"/><circle cx="60" cy="44" r="5" fill="#fff"/><path d="M38 56 Q50 64 62 56" stroke="#fde047" stroke-width="4" fill="none"/></g></svg>` }
+      ],
+      meme: [
+        { id: "m_1", title: "🗿 База", text: "🗿 ЭТО БАЗА. СПОРИТЬ БЕСПОЛЕЗНО." },
+        { id: "m_2", title: "🤡 Клоун", text: "🤡 Поздравляю, ты прошёл курсы клоунады!" },
+        { id: "m_3", title: "💸 Гони жетоны", text: "🔫 Сюда 10 жетонов быстро, это ограбление!" },
+        { id: "m_4", title: "🧠 200 IQ", text: "🧠 Гений, миллиардер, плейбой, филантроп." },
+        { id: "m_5", title: "🛌 Я спать", text: "🛌 Всё, я в спячку. Не будить до завтра." },
+        { id: "m_6", title: "👀 Осуждаю", text: "👀 Максимально осуждаю данное сообщение." }
+      ]
+    };
+    const dbGet = async (p) => (await fetch(DB_BASE + p + ".json")).json();
+    const dbSet = async (p, d) => (await fetch(DB_BASE + p + ".json", { method: "PUT", body: JSON.stringify(d) })).json();
+    const dbPatch = async (p, d) => (await fetch(DB_BASE + p + ".json", { method: "PATCH", body: JSON.stringify(d) })).json();
+    const dbPush = async (p, d) => (await fetch(DB_BASE + p + ".json", { method: "POST", body: JSON.stringify(d) })).json();
+    const dbDel = async (p) => (await fetch(DB_BASE + p + ".json", { method: "DELETE" })).json();
+
+    let myUser = JSON.parse(localStorage.getItem('markgram_user')) || null;
+    let hiddenMsgs = JSON.parse(localStorage.getItem('markgram_hidden')) || {};
+    let myRooms = JSON.parse(localStorage.getItem('markgram_myrooms')) || {};
+    let myFriends = JSON.parse(localStorage.getItem('markgram_friends')) || {};
+    let allRoomsCache = {}, allUsersCache = {}, currentDmRoom = null, currentFriendId = null, currentRoom = null;
+    let selectedAva = "😎", pendingAction = null, replyTo = null, stickerTargetChat = null, lastTypingSent = 0, cacheHashes = {};
+
+    if (myUser) { document.getElementById('login-screen').style.display = 'none'; initApp(); }
+
+    document.getElementById('login-btn').onclick = async () => {
+      const btn = document.getElementById('login-btn');
+      let rawNick = document.getElementById('nick-input').value.trim();
+      if (!rawNick) return alert('Введи ник!');
+      btn.innerText = "Вход..."; btn.disabled = true;
+
+      let isVerified = rawNick === SECRET_NICK;
+      let finalNick = isVerified ? "Марк" : rawNick;
+      const id = String(Math.floor(10000 + Math.random() * 90000));
+      myUser = { id, nick: finalNick, verified: isVerified, avatar: "😎" };
+
+      try {
+        const res = await dbSet('users/' + id, { nick: finalNick, verified: isVerified, avatar: "😎", tokens: 100 });
+        if (res && res.error) throw new Error(res.error);
+        localStorage.setItem('markgram_user', JSON.stringify(myUser));
+        document.getElementById('login-screen').style.display = 'none';
+        initApp();
+      } catch (err) {
+        alert('Ошибка базы: ' + err.message);
+        btn.innerText = "Войти"; btn.disabled = false;
+      }
+    };
+
+    function initApp() { renderHeader(); syncAll(); setInterval(syncAll, 2200); }
+
+    function renderHeader() {
+      document.getElementById('header-nick').innerHTML = escapeHtml(myUser.nick) + (myUser.verified ? VK_TICK : '');
+      document.getElementById('header-id').innerText = myUser.id;
+      const avaEl = document.getElementById('header-ava');
+      avaEl.innerHTML = myUser.avatar && myUser.avatar.startsWith('data:image') ? `<img src="${myUser.avatar}">` : (myUser.avatar || '😎');
+    }
+
+    async function syncAll() {
+      try {
+        allUsersCache = (await dbGet('users')) || {};
+        const u = allUsersCache[myUser.id];
+        if (u && typeof u.tokens === 'number') document.getElementById('header-tokens').innerText = u.tokens;
+
+        const dbFriends = await dbGet('user_friends/' + myUser.id);
+        if (dbFriends) { Object.assign(myFriends, dbFriends); localStorage.setItem('markgram_friends', JSON.stringify(myFriends)); }
+        if (!currentDmRoom) renderFriendsDirectory();
+
+        allRoomsCache = (await dbGet('rooms')) || {};
+        if (!currentRoom) renderRoomsDirectory();
+        else if (allRoomsCache[currentRoom.id]) { currentRoom = allRoomsCache[currentRoom.id]; updateRoomInputAccess(); }
+
+        await syncChat('global_chat', 'global-chat', 'global');
+        if (currentDmRoom) {
+          const typ = await dbGet(`typing/${currentDmRoom}/${currentFriendId}`);
+          document.getElementById('dm-typing-status').innerText = (typ && Date.now() - typ < 3500) ? '✍️ печатает...' : '';
+          await syncPin('pins/dm_' + currentDmRoom, 'dm-pin-banner', 'dm-pin-text');
+          await syncChat('dm_chats/' + currentDmRoom, 'dm-chat', 'dm');
+        }
+        if (currentRoom) {
+          await syncPin('pins/room_' + currentRoom.id, 'room-pin-banner', 'room-pin-text', 'room-unpin-btn', canPinInRoom(currentRoom));
+          await syncChat('room_chats/' + currentRoom.id, 'room-chat', 'room');
+        }
+
+        const hist = await dbGet('history/' + myUser.id);
+        if (hist) {
+          const list = document.getElementById('bank-history');
+          list.innerHTML = '';
+          Object.values(hist).slice(-15).reverse().forEach(h => {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerText = h.text;
+            list.appendChild(item);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function notifyTyping() {
+      if (!currentDmRoom || Date.now() - lastTypingSent < 2000) return;
+      lastTypingSent = Date.now();
+      dbSet(`typing/${currentDmRoom}/${myUser.id}`, Date.now());
+    }
+
+    function isRoomStaff(room) { return room && (room.ownerId === myUser.id || !!(room.admins && room.admins[myUser.id])); }
+    function canPinInRoom(room) {
+      if (!room) return false;
+      const perm = room.pinPerm || 'all';
+      return perm === 'none' ? false : (perm === 'staff' ? isRoomStaff(room) : true);
+    }
+
+    async function syncPin(pinPath, bannerId, textId, btnId, canUnpin = true) {
+      const pin = await dbGet(pinPath);
+      const banner = document.getElementById(bannerId);
+      if (!pin || !pin.text) { banner.style.display = 'none'; return; }
+      banner.style.display = 'flex';
+      document.getElementById(textId).innerText = `📌 ${pin.nick}: ${pin.text}`;
+      if (btnId) document.getElementById(btnId).style.display = canUnpin ? 'inline-block' : 'none';
+    }
+
+    async function syncChat(dbPath, containerId, chatKind) {
+      const data = await dbGet(dbPath);
+      const canDelAll = chatKind === 'room' && isRoomStaff(currentRoom);
+      const canPin = chatKind === 'dm' || (chatKind === 'room' && canPinInRoom(currentRoom));
+
+      if (data && (chatKind === 'dm' || chatKind === 'room')) {
+        Object.entries(data).forEach(([k, m]) => {
+          if (!m.system && m.senderId !== myUser.id && !(m.readBy && m.readBy[myUser.id])) {
+            dbSet(`${dbPath}/${k}/readBy/${myUser.id}`, true);
+          }
+        });
+      }
+
+      const hash = JSON.stringify(data) + JSON.stringify(hiddenMsgs) + canDelAll + canPin;
+      if (cacheHashes[containerId] === hash) return;
+      cacheHashes[containerId] = hash;
+
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      if (!data) return;
+
+      Object.entries(data).slice(-45).forEach(([key, msg]) => {
+        if (hiddenMsgs[key]) return;
+        renderMessage(box, dbPath, key, msg, chatKind, canDelAll, canPin);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderMessage(box, dbPath, key, msg, chatKind, canDelAll, canPin) {
+      if (msg.system) {
+        const div = document.createElement('div');
+        div.className = 'msg-system';
+        div.innerText = msg.text;
+        box.appendChild(div);
+        return;
+      }
+      const isMine = msg.senderId === myUser.id;
+      const row = document.createElement('div');
+      row.className = 'msg-row' + (isMine ? ' mine' : '');
+      const avaHtml = msg.avatar && msg.avatar.startsWith('data:image') ? `<img src="${msg.avatar}">` : (msg.avatar || '😎');
+      const badge = msg.verified ? VK_TICK : '';
+      const roleTag = msg.roleTag ? ` <span style="color:#fbbf24;">${msg.roleTag}</span>` : '';
+
+      let quoteHtml = msg.replyTo ? `<div class="reply-quote"><b>${escapeHtml(msg.replyTo.nick)}</b>: ${escapeHtml(msg.replyTo.text)}</div>` : '';
+      let bodyHtml = `<div>${escapeHtml(msg.text)}</div>`;
+      if (msg.mediaId) {
+        const found = [...AI_MEDIA.ai, ...AI_MEDIA.gif].find(x => x.id === msg.mediaId);
+        if (found) bodyHtml = `<div style="padding:4px 0;">${found.svg}</div>`;
+      }
+
+      let reactHtml = '';
+      if (msg.reactions) {
+        const pills = Object.entries(msg.reactions).map(([em, users]) => {
+          const count = users ? Object.keys(users).length : 0;
+          return count > 0 ? `<span class="react-pill">${em} ${count}</span>` : '';
+        }).join('');
+        if (pills) reactHtml = `<div class="reactions-bar">${pills}</div>`;
+      }
+
+      let ticksHtml = '';
+      if (isMine && (chatKind === 'dm' || chatKind === 'room')) {
+        const readers = msg.readBy ? Object.keys(msg.readBy).filter(id => id !== myUser.id) : [];
+        ticksHtml = readers.length > 0 ? `<div class="msg-ticks ticks-read">✓✓</div>` : `<div class="msg-ticks">✓</div>`;
+      }
+
+      row.innerHTML = `<div class="msg-ava">${avaHtml}</div><div class="msg"><div class="msg-meta">${escapeHtml(msg.nick)}${badge}${roleTag} [${msg.senderId}]</div>${quoteHtml}${bodyHtml}${reactHtml}${ticksHtml}</div>`;
+      row.querySelector('.msg').onclick = () => openMsgActionModal(dbPath, key, msg, chatKind, isMine || canDelAll, canPin);
+      box.appendChild(row);
+    }
+
+    function openMsgActionModal(dbPath, key, msg, chatKind, canDel, canPin) {
+      pendingAction = { dbPath, key, msg, chatKind, canDel, canPin };
+      document.getElementById('pin-msg-btn').style.display = (canPin && chatKind !== 'global') ? 'block' : 'none';
+      document.getElementById('del-all-btn').style.display = canDel ? 'block' : 'none';
+      document.getElementById('msg-action-modal').classList.add('open');
+    }
+
+    async function toggleReaction(emoji) {
+      if (!pendingAction) return;
+      const rPath = `${pendingAction.dbPath}/${pendingAction.key}/reactions/${emoji}/${myUser.id}`;
+      if (await dbGet(rPath)) await dbDel(rPath); else await dbSet(rPath, true);
+      closeModal('msg-action-modal'); syncAll();
+    }
+
+    function startReply() {
+      if (!pendingAction) return;
+      const { msg, chatKind } = pendingAction;
+      replyTo = { nick: msg.nick, text: msg.text, chatKind };
+      document.getElementById('reply-bar-' + chatKind).style.display = 'flex';
+      document.getElementById('reply-text-' + chatKind).innerText = `↩️ ${msg.nick}: ${msg.text}`;
+      closeModal('msg-action-modal');
+    }
+
+    function cancelReply() {
+      replyTo = null;
+      ['global', 'dm', 'room'].forEach(t => document.getElementById('reply-bar-' + t).style.display = 'none');
+    }
+
+    function toggleStickerDrawer(chatKind) {
+      const drawer = document.getElementById('sticker-drawer');
+      if (drawer.classList.contains('open') && stickerTargetChat === chatKind) { closeStickerDrawer(); return; }
+      stickerTargetChat = chatKind;
+      drawer.classList.add('open');
+      renderStickerPack('ai');
+    }
+
+    function closeStickerDrawer() { document.getElementById('sticker-drawer').classList.remove('open'); stickerTargetChat = null; }
+
+    function renderStickerPack(pack) {
+      ['ai', 'gif', 'meme'].forEach(p => document.getElementById('st-tab-' + p).classList.remove('active'));
+      document.getElementById('st-tab-' + pack).classList.add('active');
+      const grid = document.getElementById('sticker-grid');
+      grid.innerHTML = '';
+      AI_MEDIA[pack].forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'sticker-card';
+        if (pack === 'meme') {
+          card.innerHTML = `<div style="font-weight:bold; color:#38bdf8; margin-bottom:4px;">${item.title}</div><div style="font-size:10px; color:#94a3b8;">${item.text}</div>`;
+          card.onclick = () => { sendMsg(stickerTargetChat, item.text, null); closeStickerDrawer(); };
+        } else {
+          card.innerHTML = `${item.svg}<div style="margin-top:4px; color:#cbd5e1;">${item.title}</div>`;
+          card.onclick = () => { sendMsg(stickerTargetChat, `[Стикер: ${item.title}]`, item.id); closeStickerDrawer(); };
+        }
+        grid.appendChild(card);
+      });
+    }
+    async function pinSelectedMsg() {
+      if (!pendingAction || !pendingAction.canPin) return;
+      const { msg, chatKind } = pendingAction;
+      const pinPath = chatKind === 'dm' ? 'pins/dm_' + currentDmRoom : 'pins/room_' + currentRoom.id;
+      await dbSet(pinPath, { nick: msg.nick, text: msg.text });
+      await dbPush(pendingAction.dbPath, { system: true, text: `📌 ${myUser.nick} закрепил(а) сообщение` });
+      closeModal('msg-action-modal'); syncAll();
+    }
+
+    async function unpinCurrent(chatKind) {
+      if (chatKind === 'room' && !canPinInRoom(currentRoom)) return alert('У тебя нет прав откреплять сообщения!');
+      const pinPath = chatKind === 'dm' ? 'pins/dm_' + currentDmRoom : 'pins/room_' + currentRoom.id;
+      await dbDel(pinPath); syncAll();
+    }
+
+    function deleteForMe() {
+      if (!pendingAction) return;
+      hiddenMsgs[pendingAction.key] = true;
+      localStorage.setItem('markgram_hidden', JSON.stringify(hiddenMsgs));
+      closeModal('msg-action-modal'); syncAll();
+    }
+
+    async function deleteForAll() {
+      if (!pendingAction || !pendingAction.canDel) return;
+      await dbDel(pendingAction.dbPath + '/' + pendingAction.key);
+      closeModal('msg-action-modal'); syncAll();
+    }
+
+    async function sendMsg(type, presetText = null, mediaId = null) {
+      let inputId, dbPath, roleTag = "";
+      if (type === 'global') { inputId = 'global-input'; dbPath = 'global_chat'; }
+      if (type === 'dm') { if (!currentDmRoom) return; inputId = 'dm-input'; dbPath = 'dm_chats/' + currentDmRoom; }
+      if (type === 'room') {
+        if (!currentRoom) return;
+        if (currentRoom.type === 'channel' && !isRoomStaff(currentRoom)) return alert('В канале могут писать только владелец и админы!');
+        inputId = 'room-input'; dbPath = 'room_chats/' + currentRoom.id;
+        if (currentRoom.ownerId === myUser.id) roleTag = "👑 Владелец";
+        else if (currentRoom.admins && currentRoom.admins[myUser.id]) roleTag = "🛡️ Админ";
+      }
+      const input = document.getElementById(inputId);
+      const text = presetText !== null ? presetText : input.value.trim();
+      if (!text) return;
+      if (presetText === null) input.value = '';
+
+      const payload = {
+        senderId: myUser.id, nick: myUser.nick, verified: !!myUser.verified,
+        avatar: myUser.avatar || '😎', roleTag, text: text, time: Date.now()
+      };
+      if (mediaId) payload.mediaId = mediaId;
+      if (replyTo && replyTo.chatKind === type) { payload.replyTo = { nick: replyTo.nick, text: replyTo.text }; cancelReply(); }
+
+      await dbPush(dbPath, payload);
+      if (type === 'dm' && currentFriendId) await dbSet(`user_friends/${currentFriendId}/${myUser.id}`, true);
+      syncAll();
+    }
+
+    function renderFriendsDirectory() {
+      const dir = document.getElementById('friends-directory');
+      dir.innerHTML = '';
+      const fIds = Object.keys(myFriends).filter(id => allUsersCache[id]);
+      dir.innerHTML += `<div style="font-size:13px; color:#94a3b8; padding:2px 4px;">Мои друзья (${fIds.length}):</div>`;
+      if (fIds.length === 0) { dir.innerHTML += `<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Список друзей пуст.<br>Введи 5-значный ID друга сверху.</div>`; return; }
+      fIds.forEach(fid => {
+        const f = allUsersCache[fid];
+        const div = document.createElement('div');
+        div.className = 'room-item';
+        const avaHtml = f.avatar && f.avatar.startsWith('data:image') ? `<img src="${f.avatar}">` : (f.avatar || '😎');
+        const badge = f.verified ? VK_TICK : '';
+        div.innerHTML = `<div style="display:flex; align-items:center; gap:10px;"><div class="avatar-circle" style="width:34px; height:34px; font-size:16px;">${avaHtml}</div><div><div style="font-weight:bold; font-size:15px;">${escapeHtml(f.nick)}${badge}</div><div style="font-size:12px; color:#94a3b8;">ID: ${fid}</div></div></div><div style="color:#38bdf8; font-size:13px; font-weight:bold;">Чат ›</div>`;
+        div.onclick = () => openDmById(fid);
+        dir.appendChild(div);
+      });
+    }
+
+    function addAndOpenFriend() {
+      const fid = document.getElementById('friend-id-input').value.trim();
+      if (!fid || fid === myUser.id) return alert('Введи корректный ID друга');
+      document.getElementById('friend-id-input').value = '';
+      openDmById(fid);
+    }
+
+    async function openDmById(fid) {
+      const friend = await dbGet('users/' + fid);
+      if (!friend) return alert('Пользователь с таким ID не найден!');
+      myFriends[fid] = true;
+      localStorage.setItem('markgram_friends', JSON.stringify(myFriends));
+      await dbSet(`user_friends/${myUser.id}/${fid}`, true);
+
+      currentFriendId = fid;
+      currentDmRoom = [myUser.id, fid].sort().join('_');
+      cacheHashes['dm-chat'] = '';
+
+      document.getElementById('dm-list-view').style.display = 'none';
+      document.getElementById('dm-chat-view').style.display = 'flex';
+      document.getElementById('dm-header-title').innerHTML = `${escapeHtml(friend.nick)}${friend.verified ? VK_TICK : ''} [${fid}]`;
+      document.getElementById('transfer-id').value = fid;
+      syncAll();
+    }
+
+    function exitDmChat() {
+      currentDmRoom = null; currentFriendId = null; closeStickerDrawer(); cancelReply();
+      document.getElementById('dm-chat-view').style.display = 'none';
+      document.getElementById('dm-list-view').style.display = 'flex';
+      renderFriendsDirectory();
+    }
+
+    async function removeCurrentFriend() {
+      if (!currentFriendId) return;
+      delete myFriends[currentFriendId];
+      localStorage.setItem('markgram_friends', JSON.stringify(myFriends));
+      await dbDel(`user_friends/${myUser.id}/${currentFriendId}`);
+      exitDmChat();
+    }
+    function renderRoomsDirectory() {
+      const q = document.getElementById('room-search-input').value.trim().toLowerCase();
+      const dir = document.getElementById('rooms-directory');
+      dir.innerHTML = '';
+      const myIds = Object.keys(myRooms).filter(id => allRoomsCache[id]);
+
+      if (!q) {
+        dir.innerHTML += `<div style="font-size:13px; color:#94a3b8; padding:2px 4px;">Мои группы и каналы (${myIds.length}):</div>`;
+        if (myIds.length === 0) dir.innerHTML += `<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Список пуст. Найди публичный канал или нажми «+».</div>`;
+        myIds.forEach(id => dir.appendChild(buildRoomCard(allRoomsCache[id], true)));
+      } else {
+        dir.innerHTML += `<div style="font-size:13px; color:#38bdf8; padding:2px 4px;">Результаты поиска:</div>`;
+        const matches = Object.values(allRoomsCache).filter(r => (r.privacy !== 'private' && r.name.toLowerCase().includes(q)) || r.id === q);
+        if (matches.length === 0) dir.innerHTML += `<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Ничего не найдено.</div>`;
+        matches.forEach(r => dir.appendChild(buildRoomCard(r, !!myRooms[r.id])));
+      }
+    }
+
+    function buildRoomCard(room, isJoined) {
+      const div = document.createElement('div');
+      div.className = 'room-item';
+      const icon = room.type === 'channel' ? '📢' : '👥';
+      const lock = room.privacy === 'private' ? '🔒' : '🌍';
+      let myBadge = room.ownerId === myUser.id ? ' • 👑 Владелец' : (room.admins && room.admins[myUser.id] ? ' • 🛡️ Админ' : '');
+      div.innerHTML = `<div><div style="font-weight:bold; font-size:15px;">${icon} ${escapeHtml(room.name)}</div><div style="font-size:12px; color:#94a3b8;">${lock} Код: ${room.id}${myBadge}</div></div><div style="color:#38bdf8; font-size:13px; font-weight:bold;">${isJoined ? 'Открыть ›' : 'Вступить +'}</div>`;
+      div.onclick = () => enterRoom(room.id);
+      return div;
+    }
+
+    function joinByCodeInput() {
+      const code = document.getElementById('room-search-input').value.trim();
+      if (!code) return alert('Введи 5-значный код!');
+      enterRoom(code);
+    }
+
+    async function enterRoom(code) {
+      const room = await dbGet('rooms/' + code);
+      if (!room) return alert('Комната не найдена!');
+      myRooms[code] = true;
+      localStorage.setItem('markgram_myrooms', JSON.stringify(myRooms));
+      currentRoom = room;
+      cacheHashes['room-chat'] = '';
+
+      document.getElementById('rooms-list-view').style.display = 'none';
+      document.getElementById('rooms-chat-view').style.display = 'flex';
+      document.getElementById('room-header-title').innerText = `${room.type === 'channel' ? '📢' : '👥'} ${room.name}`;
+      updateRoomInputAccess();
+      syncAll();
+    }
+
+    function updateRoomInputAccess() {
+      if (!currentRoom) return;
+      document.getElementById('room-input-bar').style.display = (currentRoom.type === 'group' || isRoomStaff(currentRoom)) ? 'flex' : 'none';
+    }
+
+    function exitRoomChat() {
+      currentRoom = null; closeStickerDrawer(); cancelReply();
+      document.getElementById('rooms-chat-view').style.display = 'none';
+      document.getElementById('rooms-list-view').style.display = 'flex';
+      renderRoomsDirectory();
+    }
+
+    function openCreateRoomModal() { document.getElementById('create-room-modal').classList.add('open'); }
+
+    async function createRoom() {
+      const name = document.getElementById('new-room-name').value.trim();
+      const type = document.getElementById('new-room-type').value;
+      const privacy = document.getElementById('new-room-privacy').value;
+      if (!name) return alert('Введи название!');
+      const code = String(Math.floor(10000 + Math.random() * 90000));
+      await dbSet('rooms/' + code, { id: code, name, type, privacy, pinPerm: 'all', ownerId: myUser.id, admins: {} });
+      await dbPush('room_chats/' + code, { system: true, text: `Создан(а) ${type === 'channel' ? 'канал' : 'группа'} «${name}»` });
+      document.getElementById('new-room-name').value = '';
+      closeModal('create-room-modal');
+      enterRoom(code);
+    }
+
+    function openRoomManageModal() {
+      if (!currentRoom) return;
+      document.getElementById('manage-room-name').innerText = currentRoom.name;
+      document.getElementById('manage-room-info').innerText = `Код: ${currentRoom.id} (${currentRoom.privacy === 'private' ? '🔒 Приватный' : '🌍 Публичный'})`;
+      const isOwner = currentRoom.ownerId === myUser.id;
+      document.getElementById('owner-admin-controls').style.display = isOwner ? 'flex' : 'none';
+      document.getElementById('room-pin-perm').value = currentRoom.pinPerm || 'all';
+
+      const staffBox = document.getElementById('room-staff-list');
+      staffBox.innerHTML = `<div>👑 Владелец: ID <b>${currentRoom.ownerId}</b></div>`;
+      Object.keys(currentRoom.admins || {}).forEach(aid => {
+        const row = document.createElement('div');
+        row.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
+        row.innerHTML = `<span>🛡️ Админ: ID <b>${aid}</b></span>` + (isOwner ? `<button class="danger" style="padding:3px 8px; font-size:11px;" onclick="removeRoomAdmin('${aid}')">Снять</button>` : '');
+        staffBox.appendChild(row);
+      });
+      document.getElementById('room-manage-modal').classList.add('open');
+    }
+
+    async function updateRoomPinPerm() {
+      if (!currentRoom || currentRoom.ownerId !== myUser.id) return;
+      const val = document.getElementById('room-pin-perm').value;
+      await dbPatch('rooms/' + currentRoom.id, { pinPerm: val });
+      currentRoom.pinPerm = val; syncAll();
+    }
+
+    async function addRoomAdmin() {
+      const aid = document.getElementById('new-admin-id').value.trim();
+      if (!aid || aid === myUser.id) return alert('Введи корректный ID игрока!');
+      const u = await dbGet('users/' + aid);
+      if (!u) return alert('Пользователь не найден!');
+      await dbSet(`rooms/${currentRoom.id}/admins/${aid}`, true);
+      await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🛡️ ${u.nick} [${aid}] назначен админом` });
+      document.getElementById('new-admin-id').value = '';
+      currentRoom = await dbGet('rooms/' + currentRoom.id);
+      openRoomManageModal();
+    }
+
+    async function removeRoomAdmin(aid) {
+      await dbDel(`rooms/${currentRoom.id}/admins/${aid}`);
+      await dbPush('room_chats/' + currentRoom.id, { system: true, text: `Игрок [${aid}] снят с поста админа` });
+      currentRoom = await dbGet('rooms/' + currentRoom.id);
+      openRoomManageModal();
+    }
+
+    function leaveCurrentRoom() {
+      if (!currentRoom) return;
+      delete myRooms[currentRoom.id];
+      localStorage.setItem('markgram_myrooms', JSON.stringify(myRooms));
+      closeModal('room-manage-modal'); exitRoomChat();
+    }
+
+    function openProfileModal() {
+      document.getElementById('edit-nick').value = myUser.nick;
+      selectedAva = myUser.avatar || "😎";
+      const grid = document.getElementById('ava-presets');
+      grid.innerHTML = '';
+      AVA_LIST.forEach(em => {
+        const d = document.createElement('div');
+        d.className = 'ava-opt' + (selectedAva === em ? ' selected' : '');
+        d.innerText = em;
+        d.onclick = () => { selectedAva = em; document.querySelectorAll('.ava-opt').forEach(x => x.classList.remove('selected')); d.classList.add('selected'); };
+        grid.appendChild(d);
+      });
+      document.getElementById('profile-modal').classList.add('open');
+    }
+
+    function handleGalleryAva(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 72; canvas.height = 72;
+          canvas.getContext('2d').drawImage(img, 0, 0, 72, 72);
+          selectedAva = canvas.toDataURL('image/jpeg', 0.7);
+          alert('Фото из галереи выбрано! Нажми «Сохранить».');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProfile() {
+      let rawNick = document.getElementById('edit-nick').value.trim();
+      if (!rawNick) return alert('Ник не может быть пустым!');
+      if (rawNick === SECRET_NICK) { myUser.nick = "Марк"; myUser.verified = true; }
+      else { myUser.nick = rawNick; if (rawNick !== "Марк") myUser.verified = false; }
+      myUser.avatar = selectedAva;
+      localStorage.setItem('markgram_user', JSON.stringify(myUser));
+      await dbPatch('users/' + myUser.id, { nick: myUser.nick, verified: myUser.verified, avatar: myUser.avatar });
+      renderHeader(); closeModal('profile-modal');
+    }
+
+    async function transferTokens() {
+      const toId = document.getElementById('transfer-id').value.trim();
+      const amount = parseInt(document.getElementById('transfer-amount').value);
+      if (!toId || toId === myUser.id) return alert('Укажи ID другого игрока');
+      if (isNaN(amount) || amount <= 0) return alert('Введи сумму больше 0');
+      const target = await dbGet('users/' + toId);
+      if (!target) return alert('Получатель не найден!');
+      const me = await dbGet('users/' + myUser.id);
+      const myBal = (me && me.tokens) || 0;
+      if (myBal < amount) return alert('Недостаточно жетонов!');
+
+      await dbPatch('users/' + myUser.id, { tokens: myBal - amount });
+      await dbPatch('users/' + toId, { tokens: (target.tokens || 0) + amount });
+      await dbPush('history/' + myUser.id, { text: `➖ Отправлено ${amount} 🪙 игроку ${target.nick} [${toId}]` });
+      await dbPush('history/' + toId, { text: `➕ Получено ${amount} 🪙 от ${myUser.nick} [${myUser.id}]` });
+      await dbPush('dm_chats/' + [myUser.id, toId].sort().join('_'), { system: true, text: `💸 ${myUser.nick} перевёл ${amount} 🪙 игроку ${target.nick}` });
+      document.getElementById('transfer-amount').value = '';
+      alert('Перевод выполнен!'); syncAll();
+    }
+
+    function switchTab(tab) {
+      closeStickerDrawer(); cancelReply();
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.getElementById('nav-' + tab).classList.add('active');
+      if (tab === 'rooms' && !currentRoom) renderRoomsDirectory();
+      if (tab === 'dm' && !currentDmRoom) renderFriendsDirectory();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function copyId() { navigator.clipboard.writeText(myUser.id); alert('Твой ID скопирован: ' + myUser.id); }
+    function escapeHtml(t) { const d = document.createElement('div'); d.innerText = t; return d.innerHTML; }
+  </script>
+</body>
+</html>
