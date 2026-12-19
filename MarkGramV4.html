@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MarkGram v3.1 Gloss</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    body{background:radial-gradient(circle at 85% 10%,#1e1b4b 0%,#0f172a 55%,#090d16 100%);color:#f8fafc;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+    @keyframes glareSweep{0%{transform:translateX(-150%) skewX(-25deg)}45%,100%{transform:translateX(250%) skewX(-25deg)}}
+    .glare{position:relative;overflow:hidden}
+    .glare::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:glareSweep 4s infinite ease-in-out;pointer-events:none}
+    header,.top-bar,.input-bar,nav{background:rgba(30,41,59,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.14)}
+    .profile-trigger{display:flex;align-items:center;gap:10px;cursor:pointer}
+    .avatar-circle{width:38px;height:38px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;border:2px solid #38bdf8;flex-shrink:0}
+    .avatar-circle img,.msg-ava img{width:100%;height:100%;object-fit:cover}
+    .user-id{color:#38bdf8;font-weight:700;font-size:12px}
+    .vk-badge{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;vertical-align:middle;margin-left:4px;font-size:10px;color:#fff;font-weight:700}
+    .badge-blue{background:#2563eb}.badge-gold{background:#f59e0b;color:#0f172a}.badge-ruby{background:#e11d48}
+    .balance-badge{background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a;font-weight:700;padding:6px 12px;border-radius:20px;font-size:13px}
+    #login-screen{position:fixed;inset:0;background:radial-gradient(circle at top,#1e1b4b,#0f172a 75%);z-index:100;display:flex;justify-content:center;align-items:center;padding:20px}
+    .auth-card{width:100%;max-width:330px;background:rgba(30,41,59,.85);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:11px}
+    .auth-tabs{display:flex;gap:6px;background:rgba(15,23,42,.7);padding:4px;border-radius:12px}
+    .auth-tabs button{flex:1;background:transparent;color:#94a3b8;padding:8px;box-shadow:none}
+    .auth-tabs button.active{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff}
+    input,select{width:100%;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(15,23,42,.85);color:#fff;font-size:14px;outline:none}
+    button{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;border:none;padding:10px 14px;border-radius:11px;font-weight:700;font-size:13px;cursor:pointer}
+    button:active{transform:scale(.97)}
+    button.danger{background:linear-gradient(135deg,#f87171,#dc2626)}
+    button.secondary{background:rgba(51,65,85,.85)}
+    button.gold-btn{background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a}
+    button.ruby-btn{background:linear-gradient(135deg,#fb7185,#be123c)}
+    main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+    .tab-content{display:none;flex:1;flex-direction:column;height:100%}
+    .tab-content.active{display:flex}
+    .pin-banner,.reply-preview{background:rgba(30,41,59,.9);border-left:4px solid #38bdf8;padding:6px 12px;display:none;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+    .pin-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chat-box,.room-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .msg-row{display:flex;align-items:flex-end;gap:8px;max-width:85%;align-self:flex-start}
+    .msg-row.mine{align-self:flex-end;flex-direction:row-reverse}
+    .msg-ava{width:28px;height:28px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:14px;overflow:hidden;flex-shrink:0}
+    .msg{padding:9px 13px;border-radius:15px;background:rgba(30,41,59,.92);border:1px solid rgba(255,255,255,.1);word-wrap:break-word;cursor:pointer}
+    .msg-row.mine .msg{background:linear-gradient(135deg,#0ea5e9,#0369a1)}
+    .msg-meta{font-size:11px;opacity:.9;margin-bottom:3px}
+    .reply-quote{background:rgba(0,0,0,.28);border-left:3px solid #7dd3fc;padding:4px 8px;border-radius:6px;font-size:11px;margin-bottom:5px}
+    .reactions-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+    .react-pill{background:rgba(15,23,42,.65);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:2px 7px;font-size:12px}
+    .msg-ticks{font-size:11px;text-align:right;margin-top:2px;opacity:.85;font-weight:700}
+    .ticks-read{color:#a5f3fc}
+    .msg-system{align-self:center;background:rgba(51,65,85,.8);color:#fde047;font-size:12px;padding:6px 12px;border-radius:10px;text-align:center}
+    .sticker-drawer{background:rgba(30,41,59,.96);border-top:1px solid rgba(255,255,255,.15);height:185px;display:none;flex-direction:column}
+    .sticker-drawer.open{display:flex}
+    .sticker-tabs{display:flex;border-bottom:1px solid #334155}
+    .sticker-tabs button{flex:1;background:transparent;color:#94a3b8;border-radius:0;padding:8px;font-size:12px}
+    .sticker-tabs button.active{color:#38bdf8;border-bottom:2px solid #38bdf8}
+    .sticker-grid{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .sticker-card,.ava-opt{background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px;text-align:center;cursor:pointer;font-size:12px}
+    .input-bar,.top-bar{display:flex;gap:6px;padding:8px 10px;align-items:center}
+    .input-bar{border-top:1px solid rgba(255,255,255,.12)}.top-bar{border-bottom:1px solid rgba(255,255,255,.12)}
+    .input-bar input{flex:1;border-radius:20px;padding:10px 14px}.top-bar input{flex:1;padding:8px 10px}
+    .room-item,.history-item,.card{background:rgba(30,41,59,.88);border:1px solid rgba(255,255,255,.12);border-radius:14px}
+    .room-item{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+    .card{margin:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+    .history-list{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+    .history-item{padding:10px 12px;font-size:13px;border-left:3px solid #38bdf8}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:90;display:none;justify-content:center;align-items:center;padding:16px}
+    .modal.open{display:flex}
+    .modal-box{background:#1e293b;width:100%;max-width:345px;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;gap:11px;max-height:86dvh;overflow-y:auto}
+    .ava-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .ava-opt{font-size:24px;padding:6px;border:2px solid transparent}.ava-opt.selected{border-color:#38bdf8}
+    .react-picker{display:flex;justify-content:space-between;background:rgba(15,23,42,.8);padding:8px;border-radius:12px}
+    .react-picker span{font-size:22px;cursor:pointer;padding:2px 5px}
+    nav{display:flex;border-top:1px solid rgba(255,255,255,.12)}
+    nav button{flex:1;background:transparent;color:#94a3b8;border-radius:0;padding:12px 4px;font-size:12px}
+    nav button.active{color:#38bdf8;border-top:2px solid #38bdf8}
+  </style>
+</head>
+<body>
+  <div id="login-screen">
+    <div class="auth-card glare">
+      <h1 style="color:#38bdf8;text-align:center;font-size:24px">MarkGram v3.1</h1>
+      <div class="auth-tabs">
+        <button id="auth-tab-reg" class="active" onclick="setAuthMode('reg')">Регистрация</button>
+        <button id="auth-tab-login" onclick="setAuthMode('login')">Вход</button>
+      </div>
+      <input type="text" id="auth-nick" placeholder="Ник (или ID при входе)..." maxlength="24">
+      <input type="password" id="auth-pass" placeholder="Пароль (минимум 4 символа)..." maxlength="32">
+      <button id="auth-submit-btn" class="glare" onclick="submitAuth()">Создать аккаунт (+100 🪙)</button>
+      <div style="font-size:11px;color:#94a3b8;text-align:center">Запомни свой ID и пароль — с ними можно войти с любого устройства.</div>
+    </div>
+  </div>
+  <header>
+    <div class="profile-trigger" onclick="openProfileModal()">
+      <div id="header-ava" class="avatar-circle">😎</div>
+      <div>
+        <div id="header-nick" style="font-weight:700;font-size:14px">Гость</div>
+        <div class="user-id" onclick="event.stopPropagation();copyId()">ID: <span id="header-id">-----</span> ✎</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button id="staff-panel-btn" class="ruby-btn glare" style="display:none;padding:6px 10px" onclick="openAdminPanel()">👑 Панель</button>
+      <div class="balance-badge glare">🪙 <span id="header-tokens">0</span></div>
+    </div>
+  </header>
+  <main>
+    <section id="tab-global" class="tab-content active">
+      <div id="global-chat" class="chat-box"></div>
+      <div id="reply-bar-global" class="reply-preview"><span id="reply-text-global">↩️ Ответ</span><button class="secondary" style="padding:2px 7px" onclick="cancelReply()">✕</button></div>
+      <div class="input-bar">
+        <button class="secondary" style="padding:9px 11px" onclick="toggleStickerDrawer('global')">😊</button>
+        <input type="text" id="global-input" placeholder="Сообщение в общий чат..." onkeypress="if(event.key==='Enter')sendMsg('global')">
+        <button class="glare" onclick="sendMsg('global')">➤</button>
+      </div>
+    </section>
+    <section id="tab-dm" class="tab-content">
+      <div id="dm-list-view" style="display:flex;flex-direction:column;height:100%">
+        <div class="top-bar"><input type="number" id="friend-id-input" placeholder="ID друга (5 цифр)"><button class="glare" onclick="addAndOpenFriend()">Открыть</button></div>
+        <div id="friends-directory" class="room-list"></div>
+      </div>
+      <div id="dm-chat-view" style="display:none;flex-direction:column;height:100%">
+        <div class="top-bar" style="justify-content:space-between">
+          <button class="secondary" style="padding:6px 10px" onclick="exitDmChat()">← Назад</button>
+          <div style="text-align:center"><div id="dm-header-title" style="font-weight:700;font-size:14px">Друг</div><div id="dm-typing-status" style="font-size:11px;color:#38bdf8;height:14px"></div></div>
+          <button class="danger" style="padding:6px 10px;font-size:12px" onclick="removeCurrentFriend()">Удалить</button>
+        </div>
+        <div id="dm-pin-banner" class="pin-banner"><div id="dm-pin-text" class="pin-text">📌 Закреп</div><button class="secondary" style="padding:3px 7px;font-size:11px" onclick="unpinCurrent('dm')">✕</button></div>
+        <div id="dm-chat" class="chat-box"></div>
+        <div id="reply-bar-dm" class="reply-preview"><span id="reply-text-dm">↩️ Ответ</span><button class="secondary" style="padding:2px 7px" onclick="cancelReply()">✕</button></div>
+        <div class="input-bar">
+          <button class="secondary" style="padding:9px 11px" onclick="toggleStickerDrawer('dm')">😊</button>
+          <input type="text" id="dm-input" placeholder="Личное сообщение..." oninput="notifyTyping()" onkeypress="if(event.key==='Enter')sendMsg('dm')">
+          <button class="glare" onclick="sendMsg('dm')">➤</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-rooms" class="tab-content">
+      <div id="rooms-list-view" style="display:flex;flex-direction:column;height:100%">
+        <div class="top-bar"><input type="text" id="room-search-input" placeholder="Поиск или код..." oninput="renderRoomsDirectory()"><button class="glare" onclick="joinByCodeInput()">Войти</button><button class="secondary" onclick="openCreateRoomModal()">+</button></div>
+        <div id="rooms-directory" class="room-list"></div>
+      </div>
+      <div id="rooms-chat-view" style="display:none;flex-direction:column;height:100%">
+        <div class="top-bar" style="justify-content:space-between">
+          <button class="secondary" style="padding:6px 10px" onclick="exitRoomChat()">← Назад</button>
+          <div id="room-header-title" style="font-weight:700;font-size:14px">Комната</div>
+          <button class="secondary" style="padding:6px 10px" onclick="openRoomManageModal()">⚙️</button>
+        </div>
+        <div id="room-pin-banner" class="pin-banner"><div id="room-pin-text" class="pin-text">📌 Закреп</div><button class="secondary" style="padding:3px 7px;font-size:11px" onclick="unpinCurrent('room')">✕</button></div>
+        <div id="room-chat" class="chat-box"></div>
+        <div id="reply-bar-room" class="reply-preview"><span id="reply-text-room">↩️ Ответ</span><button class="secondary" style="padding:2px 7px" onclick="cancelReply()">✕</button></div>
+        <div id="room-input-bar" class="input-bar">
+          <button class="secondary" style="padding:9px 11px" onclick="toggleStickerDrawer('room')">😊</button>
+          <input type="text" id="room-input" placeholder="Написать..." onkeypress="if(event.key==='Enter')sendMsg('room')">
+          <button class="glare" onclick="sendMsg('room')">➤</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-bank" class="tab-content">
+      <div class="card glare">
+        <h2 style="font-size:17px;color:#fbbf24">🏦 Перевод жетонов</h2>
+        <input type="number" id="transfer-id" placeholder="ID получателя">
+        <input type="number" id="transfer-amount" placeholder="Сумма жетонов">
+        <button class="gold-btn glare" onclick="transferTokens()">Отправить жетоны</button>
+      </div>
+      <h3 style="padding:0 14px 8px;font-size:14px;color:#94a3b8">Последние операции</h3>
+      <div id="bank-history" class="history-list"></div>
+    </section>
+  </main>
+
+  <div id="sticker-drawer" class="sticker-drawer">
+    <div class="sticker-tabs">
+      <button id="st-tab-ai" class="active" onclick="renderStickerPack('ai')">🎨 Стикеры</button>
+      <button id="st-tab-gif" onclick="renderStickerPack('gif')">🎞️ Гифки</button>
+      <button id="st-tab-meme" onclick="renderStickerPack('meme')">😂 Мемы</button>
+      <button style="max-width:44px;color:#ef4444" onclick="closeStickerDrawer()">✕</button>
+    </div>
+    <div id="sticker-grid" class="sticker-grid"></div>
+  </div>
+
+  <nav>
+    <button id="nav-global" class="active" onclick="switchTab('global')">🌍 Чат</button>
+    <button id="nav-dm" onclick="switchTab('dm')">💬 Друг</button>
+    <button id="nav-rooms" onclick="switchTab('rooms')">📢 Каналы</button>
+    <button id="nav-bank" onclick="switchTab('bank')">🪙 Банк</button>
+  </nav>
+
+  <div id="profile-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8">✏️ Профиль</h3>
+      <input type="text" id="edit-nick" placeholder="Новый ник" maxlength="24">
+      <div class="ava-grid" id="ava-presets"></div>
+      <label style="background:#334155;padding:10px;border-radius:10px;text-align:center;font-size:13px;cursor:pointer">🖼️ Фото из галереи<input type="file" accept="image/*" style="display:none" onchange="handleGalleryAva(event)"></label>
+      <div style="display:flex;gap:8px"><button style="flex:1" onclick="saveProfile()">Сохранить</button><button class="secondary" onclick="closeModal('profile-modal')">Закрыть</button></div>
+      <button class="danger" style="font-size:12px" onclick="logoutAccount()">🚪 Выйти из аккаунта</button>
+    </div>
+  </div>
+
+  <div id="create-room-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8">➕ Создать комнату</h3>
+      <input type="text" id="new-room-name" placeholder="Название..." maxlength="24">
+      <select id="new-room-type"><option value="group">👥 Группа (пишут все)</option><option value="channel">📢 Канал (пишут админы)</option></select>
+      <select id="new-room-privacy"><option value="public">🌍 Публичный</option><option value="private">🔒 Приватный (по коду)</option></select>
+      <div style="display:flex;gap:8px"><button style="flex:1" onclick="createRoom()">Создать</button><button class="secondary" onclick="closeModal('create-room-modal')">Отмена</button></div>
+    </div>
+  </div>
+
+  <div id="room-manage-modal" class="modal">
+    <div class="modal-box">
+      <h3 id="manage-room-name" style="color:#38bdf8">Управление</h3>
+      <div id="manage-room-info" style="font-size:13px;color:#94a3b8"></div>
+      <div id="owner-admin-controls" style="display:none;flex-direction:column;gap:8px;border-top:1px solid #334155;padding-top:10px">
+        <select id="room-pin-perm" onchange="updateRoomPinPerm()"><option value="all">👥 Закреп: все</option><option value="staff">🛡️ Закреп: админы</option><option value="none">🚫 Закреп: нет</option></select>
+        <div style="display:flex;gap:6px"><input type="number" id="new-admin-id" placeholder="ID для админки"><button onclick="addRoomAdmin()">+ Админ</button></div>
+      </div>
+      <div id="room-staff-list" style="display:flex;flex-direction:column;gap:6px;font-size:13px"></div>
+      <button class="danger" onclick="leaveCurrentRoom()">Выйти из комнаты</button>
+      <button class="secondary" onclick="closeModal('room-manage-modal')">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="msg-action-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8">Действия</h3>
+      <div class="react-picker"><span onclick="toggleReaction('❤️')">❤️</span><span onclick="toggleReaction('😂')">😂</span><span onclick="toggleReaction('🔥')">🔥</span><span onclick="toggleReaction('👍')">👍</span><span onclick="toggleReaction('😱')">😱</span><span onclick="toggleReaction('💀')">💀</span></div>
+      <button onclick="startReply()">↩️ Ответить</button>
+      <button id="pin-msg-btn" class="gold-btn" onclick="pinSelectedMsg()">📌 Закрепить</button>
+      <button class="secondary" onclick="deleteForMe()">🗑️ Удалить у себя</button>
+      <button id="del-all-btn" class="danger" onclick="deleteForAll()">🗑️ Удалить у всех</button>
+      <button class="secondary" onclick="closeModal('msg-action-modal')">Отмена</button>
+    </div>
+  </div>
+
+  <div id="admin-modal" class="modal">
+    <div class="modal-box">
+      <h3 id="admin-modal-title" style="color:#fbbf24">👑 Панель</h3>
+      <input type="number" id="adm-target-id" placeholder="ID игрока или код комнаты">
+      <div style="display:flex;gap:6px">
+        <button style="flex:1" onclick="adminSetBadge('blue')">🔵 Синяя</button>
+        <button id="adm-ruby-btn" class="ruby-btn" style="flex:1;display:none" onclick="adminSetBadge('ruby')">🔴 Рубин</button>
+        <button class="secondary" onclick="adminSetBadge(null)">Снять</button>
+      </div>
+      <button class="danger" onclick="adminCloseRoom()">🚫 Удалить комнату</button>
+      <div id="creator-perms-box" style="display:none;flex-direction:column;gap:8px;border-top:1px solid #334155;padding-top:10px">
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="perm-adm-badges" style="width:auto" onchange="saveCreatorPerms()"> Админам: галочки</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="perm-adm-rooms" style="width:auto" onchange="saveCreatorPerms()"> Админам: удаление комнат</label>
+      </div>
+      <button class="secondary" onclick="closeModal('admin-modal')">Закрыть</button>
+    </div>
+  </div>
+<script>
+const SECRET_NICK="Маратик679911",DB_BASE=["ht","tps://","project-2565799238130178656-default-rtdb",".europe-west1.firebasedatabase.app/markgram/"].join(""),AVA_LIST=["😎","🦊","🐱","🐶","🦁","🐸","🤖","👾","🔥","👑"];
+const AI_MEDIA={
+  ai:[{id:"s1",t:"Сигма",e:"🗿"},{id:"s2",t:"Богач",e:"🤑"},{id:"s3",t:"Мозг",e:"🧠"},{id:"s4",t:"Огонь",e:"🔥"},{id:"s5",t:"Робот",e:"🤖"},{id:"s6",t:"Шок",e:"😱"}],
+  gif:[{id:"g1",t:"Пульс",e:"💓"},{id:"g2",t:"Монета",e:"🪙"},{id:"g3",t:"НЛО",e:"🛸"},{id:"g4",t:"Звезда",e:"🌟"},{id:"g5",t:"Ракета",e:"🚀"},{id:"g6",t:"Салют",e:"🎆"}],
+  meme:[{id:"m1",t:"Брух",e:"🗿 БРУХ"},{id:"m2",t:"Стонкс",e:"📈 STONKS"},{id:"m3",t:"ГГ ВП",e:"🏆 GG WP"},{id:"m4",t:"Press F",e:"🫡 PRESS F"},{id:"m5",t:"Sus",e:"🤨 SUS"},{id:"m6",t:"Имба",e:"🔥 ИМБА"}]
+};
+let me=null,authMode="reg",activeTab="global",activeDm=null,activeRoom=null,replyTo=null,selMsg=null,stTarget="global",tmpAva="😎",lastTyp=0;
+let users={},rooms={},globMsgs={},dmMsgs={},roomMsgs={},perms={admBadges:true,admRooms:true};
+
+const db=p=>DB_BASE+p+".json";
+const g=async p=>{try{return await(await fetch(db(p))).json()}catch{return null}};
+const put=(p,d)=>fetch(db(p),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
+const pat=(p,d)=>fetch(db(p),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
+const post=async(p,d)=>(await fetch(db(p),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})).json();
+const del=p=>fetch(db(p),{method:"DELETE"});
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const badge=t=>!t?"":`<span class="vk-badge ${t==="gold"?"badge-gold":t==="ruby"?"badge-ruby":"badge-blue"}">✓</span>`;
+
+function setAuthMode(m){
+  authMode=m;
+  document.getElementById("auth-tab-reg").classList.toggle("active",m==="reg");
+  document.getElementById("auth-tab-login").classList.toggle("active",m==="login");
+  document.getElementById("auth-submit-btn").textContent=m==="reg"?"Создать аккаунт (+100 🪙)":"Войти в аккаунт";
+}
+
+async function submitAuth(){
+  const v=document.getElementById("auth-nick").value.trim(),p=document.getElementById("auth-pass").value.trim();
+  if(!v||p.length<4)return alert("Введи ник/ID и пароль (от 4 символов)!");
+  users=(await g("users"))||{};
+  if(authMode==="reg"){
+    if(Object.values(users).find(u=>u&&u.nick&&u.nick.toLowerCase()===v.toLowerCase()))return alert("Ник занят!");
+    let id;do{id=String(Math.floor(10000+Math.random()*90000))}while(users[id]);
+    const u={id,nick:v,pass:p,ava:"😎",tokens:100,badge:v===SECRET_NICK?"gold":null,friends:{}};
+    await put("users/"+id,u);await post("history/"+id,{text:"🎁 Бонус: +100 🪙",time:Date.now()});
+    enter(u);
+  }else{
+    const u=users[v]||Object.values(users).find(x=>x&&x.nick&&x.nick.toLowerCase()===v.toLowerCase());
+    if(!u||u.pass!==p)return alert("Неверный ID/ник или пароль!");
+    if(u.nick===SECRET_NICK&&u.badge!=="gold"){u.badge="gold";await pat("users/"+u.id,{badge:"gold"})}
+    enter(u);
+  }
+}
+
+function enter(u){
+  me=u;localStorage.setItem("mg_id",u.id);localStorage.setItem("mg_p",u.pass);
+  document.getElementById("login-screen").style.display="none";
+  updHead();
+  document.getElementById("ava-presets").innerHTML=AVA_LIST.map(a=>`<div class="ava-opt" onclick="selAva('${a}',this)">${a}</div>`).join("");
+  sync();
+}
+function logoutAccount(){localStorage.removeItem("mg_id");localStorage.removeItem("mg_p");location.reload()}
+function updHead(){
+  if(!me)return;
+  document.getElementById("header-ava").innerHTML=me.ava&&me.ava.startsWith("data:")?`<img src="${me.ava}">`:esc(me.ava||"😎");
+  document.getElementById("header-nick").innerHTML=esc(me.nick)+badge(me.badge);
+  document.getElementById("header-id").textContent=me.id;
+  document.getElementById("header-tokens").textContent=me.tokens??0;
+  document.getElementById("staff-panel-btn").style.display=(me.nick===SECRET_NICK||me.badge==="gold"||me.badge==="ruby")?"inline-block":"none";
+}
+function copyId(){if(me){navigator.clipboard?.writeText(me.id);alert("ID скопирован: "+me.id)}}
+function switchTab(t){
+  activeTab=t;closeStickerDrawer();cancelReply();
+  ["global","dm","rooms","bank"].forEach(x=>{
+    document.getElementById("tab-"+x).classList.toggle("active",x===t);
+    document.getElementById("nav-"+x).classList.toggle("active",x===t);
+  });
+  if(t==="dm")renderFriends();
+  if(t==="rooms")renderRooms();
+  if(t==="bank")loadBank();
+}
+
+const pairId=(a,b)=>[String(a),String(b)].sort().join("_");
+const hidMap=()=>{try{return JSON.parse(localStorage.getItem("mg_h_"+me.id)||"{}")}catch{return{}}};
+
+function renderMsgs(boxId,obj,sc){
+  const box=document.getElementById(boxId),hm=hidMap();
+  const arr=Object.entries(obj||{}).filter(([k,m])=>m&&!hm[sc+"_"+k]);
+  const bot=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  box.innerHTML=arr.map(([k,m])=>{
+    if(m.system)return`<div class="msg-system">${esc(m.text)}</div>`;
+    const mine=String(m.uid)===String(me.id),u=users[m.uid]||{};
+    const nick=u.nick||m.nick||("ID "+m.uid),ava=u.ava||m.ava||"😎";
+    const avaH=ava.startsWith("data:")?`<img src="${ava}">`:esc(ava);
+    const rep=m.reply?`<div class="reply-quote"><b>${esc(m.reply.nick)}</b>: ${esc(m.reply.text)}</div>`:"";
+    let rH="";
+    if(m.reactions){
+      const p=Object.entries(m.reactions).map(([e,us])=>{const c=Object.keys(us||{}).length;return c?`<span class="react-pill">${e} ${c}</span>`:""}).join("");
+      if(p)rH=`<div class="reactions-bar">${p}</div>`;
+    }
+    const tk=(mine&&sc==="dm")?`<div class="msg-ticks ${m.read?"ticks-read":""}">${m.read?"✓✓":"✓"}</div>`:"";
+    const bd=m.st?`<div style="font-size:26px">${esc(m.st)}</div>`:`<div>${esc(m.text)}</div>`;
+    return`<div class="msg-row ${mine?"mine":""}"><div class="msg-ava">${avaH}</div><div class="msg" onclick="openAct('${sc}','${k}')"><div class="msg-meta"><b>${esc(nick)}</b>${badge(u.badge)}</div>${rep}${bd}${rH}${tk}</div></div>`;
+  }).join("");
+  if(bot)box.scrollTop=box.scrollHeight;
+}
+
+async function sendMsg(sc,st=null){
+  if(!me)return;
+  const inp=document.getElementById(sc+"-input"),txt=st?st.t:inp.value.trim();
+  if(!txt)return;
+  if(sc==="room"&&activeRoom){
+    const r=rooms[activeRoom];if(!r)return;
+    const isSt=String(r.owner)===String(me.id)||(r.admins&&r.admins[me.id]);
+    if(r.type==="channel"&&!isSt)return alert("В канале пишут только владелец и админы!");
+  }
+  const pay={uid:me.id,nick:me.nick,ava:me.ava,text:txt,time:Date.now(),read:false};
+  if(st)pay.st=st.e;
+  if(replyTo&&replyTo.sc===sc)pay.reply={nick:replyTo.nick,text:replyTo.text};
+  if(!st)inp.value="";
+  cancelReply();closeStickerDrawer();
+  if(sc==="global")await post("global",pay);
+  else if(sc==="dm"&&activeDm){
+    const pr=pairId(me.id,activeDm);
+    await post("dms/"+pr+"/msgs",pay);
+    await pat("users/"+me.id+"/friends",{[activeDm]:true});
+    await pat("users/"+activeDm+"/friends",{[me.id]:true});
+  }else if(sc==="room"&&activeRoom)await post("rooms/"+activeRoom+"/msgs",pay);
+  sync();
+}
+
+function openAct(sc,k){
+  const m=(sc==="global"?globMsgs:sc==="dm"?dmMsgs:roomMsgs)[k];
+  if(!m||m.system)return;
+  selMsg={sc,k,m};
+  const mine=String(m.uid)===String(me.id),adm=me.nick===SECRET_NICK||me.badge==="gold"||me.badge==="ruby";
+  let delAll=mine||adm,canPin=sc!=="global";
+  if(sc==="room"&&activeRoom&&rooms[activeRoom]){
+    const r=rooms[activeRoom],st=String(r.owner)===String(me.id)||(r.admins&&r.admins[me.id]);
+    if(st)delAll=true;
+    if(r.pinPerm==="none"||(r.pinPerm==="staff"&&!st))canPin=false;
+  }
+  document.getElementById("del-all-btn").style.display=delAll?"block":"none";
+  document.getElementById("pin-msg-btn").style.display=canPin?"block":"none";
+  document.getElementById("msg-action-modal").classList.add("open");
+}
+
+const msgPath=(sc,k)=>sc==="global"?"global/"+k:sc==="dm"?"dms/"+pairId(me.id,activeDm)+"/msgs/"+k:"rooms/"+activeRoom+"/msgs/"+k;
+
+async function toggleReaction(e){
+  if(!selMsg)return;
+  const{sc,k,m}=selMsg,has=m.reactions&&m.reactions[e]&&m.reactions[e][me.id];
+  const p=msgPath(sc,k)+"/reactions/"+encodeURIComponent(e)+"/"+me.id;
+  if(has)await del(p);else await put(p,true);
+  closeModal("msg-action-modal");sync();
+}
+function startReply(){
+  if(!selMsg)return;
+  const{sc,m}=selMsg,nick=(users[m.uid]||{}).nick||m.nick||("ID "+m.uid);
+  replyTo={sc,nick,text:m.text.slice(0,40)};
+  document.getElementById("reply-text-"+sc).textContent=`↩️ ${nick}: ${replyTo.text}`;
+  document.getElementById("reply-bar-"+sc).style.display="flex";
+  closeModal("msg-action-modal");
+}
+function cancelReply(){replyTo=null;["global","dm","room"].forEach(s=>document.getElementById("reply-bar-"+s).style.display="none")}
+async function pinSelectedMsg(){
+  if(!selMsg)return;
+  const{sc,m}=selMsg,txt=`${(users[m.uid]||{}).nick||m.nick}: ${m.text}`;
+  if(sc==="dm"&&activeDm)await put("dms/"+pairId(me.id,activeDm)+"/pin",txt);
+  if(sc==="room"&&activeRoom)await put("rooms/"+activeRoom+"/pin",txt);
+  closeModal("msg-action-modal");sync();
+}
+async function unpinCurrent(sc){
+  if(sc==="dm"&&activeDm)await del("dms/"+pairId(me.id,activeDm)+"/pin");
+  if(sc==="room"&&activeRoom)await del("rooms/"+activeRoom+"/pin");
+  sync();
+}
+function deleteForMe(){
+  if(!selMsg)return;
+  const h=hidMap();h[selMsg.sc+"_"+selMsg.k]=true;
+  localStorage.setItem("mg_h_"+me.id,JSON.stringify(h));
+  closeModal("msg-action-modal");sync();
+}
+async function deleteForAll(){if(!selMsg)return;await del(msgPath(selMsg.sc,selMsg.k));closeModal("msg-action-modal");sync()}
+
+function renderFriends(){
+  const d=document.getElementById("friends-directory"),ids=Object.keys(me.friends||{});
+  if(!ids.length){d.innerHTML=`<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">Друзей нет. Введи ID друга сверху!</div>`;return}
+  d.innerHTML=ids.map(id=>{
+    const u=users[id]||{nick:"ID "+id,ava:"😎"};
+    return`<div class="room-item" onclick="openDmWith('${id}')"><div style="display:flex;align-items:center;gap:10px"><div class="msg-ava">${u.ava&&u.ava.startsWith("data:")?`<img src="${u.ava}">`:esc(u.ava||"😎")}</div><div><b>${esc(u.nick)}</b>${badge(u.badge)}<div style="font-size:11px;color:#94a3b8">ID: ${id}</div></div></div><span style="color:#38bdf8">Чат →</span></div>`;
+  }).join("");
+}
+async function addAndOpenFriend(){
+  const id=document.getElementById("friend-id-input").value.trim();
+  if(!id||id===String(me.id))return alert("Введи ID друга!");
+  const u=users[id]||(await g("users/"+id));if(!u)return alert("Игрок не найден!");
+  users[id]=u;await pat("users/"+me.id+"/friends",{[id]:true});
+  me.friends=me.friends||{};me.friends[id]=true;
+  document.getElementById("friend-id-input").value="";openDmWith(id);
+}
+function openDmWith(id){
+  activeDm=String(id);
+  document.getElementById("dm-list-view").style.display="none";
+  document.getElementById("dm-chat-view").style.display="flex";
+  document.getElementById("dm-header-title").innerHTML=esc((users[id]||{}).nick||id)+badge((users[id]||{}).badge);
+  sync();
+}
+function exitDmChat(){activeDm=null;dmMsgs={};document.getElementById("dm-chat-view").style.display="none";document.getElementById("dm-list-view").style.display="flex";renderFriends()}
+async function removeCurrentFriend(){if(!activeDm)return;await del("users/"+me.id+"/friends/"+activeDm);delete me.friends[activeDm];exitDmChat()}
+async function notifyTyping(){if(!activeDm||Date.now()-lastTyp<2000)return;lastTyp=Date.now();await put("dms/"+pairId(me.id,activeDm)+"/typing/"+me.id,Date.now())}
+function openCreateRoomModal(){document.getElementById("create-room-modal").classList.add("open")}
+async function createRoom(){
+  const name=document.getElementById("new-room-name").value.trim(),type=document.getElementById("new-room-type").value,privacy=document.getElementById("new-room-privacy").value;
+  if(!name)return alert("Введи название!");
+  let code;do{code=String(Math.floor(10000+Math.random()*90000))}while(rooms[code]);
+  const r={id:code,name,type,privacy,owner:me.id,admins:{},members:{[me.id]:true},pinPerm:"staff",badge:null};
+  await put("rooms/"+code,r);await post("rooms/"+code+"/msgs",{system:true,text:`✨ Создано: ${name} (Код: ${code})`,time:Date.now()});
+  document.getElementById("new-room-name").value="";closeModal("create-room-modal");rooms[code]=r;openRoom(code);
+}
+function renderRooms(){
+  const q=document.getElementById("room-search-input").value.trim().toLowerCase(),dir=document.getElementById("rooms-directory");
+  const list=Object.values(rooms||{}).filter(r=>r&&r.id&&(r.privacy!=="private"||(r.members&&r.members[me.id]))&&(!q||r.name.toLowerCase().includes(q)||String(r.id).includes(q)));
+  if(!list.length){dir.innerHTML=`<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">Комнат нет. Создай (+) или введи код!</div>`;return}
+  dir.innerHTML=list.map(r=>`<div class="room-item" onclick="openRoom('${r.id}')"><div><b>${r.type==="channel"?"📢":"👥"} ${esc(r.name)}</b>${badge(r.badge)}<div style="font-size:11px;color:#94a3b8">${r.privacy==="private"?"🔒":"🌍"} Код: ${r.id} • Участников: ${Object.keys(r.members||{}).length}</div></div><span style="color:#38bdf8">Открыть →</span></div>`).join("");
+}
+async function joinByCodeInput(){
+  const c=document.getElementById("room-search-input").value.trim();if(!c)return alert("Введи код!");
+  const r=rooms[c]||(await g("rooms/"+c));if(!r)return alert("Комната не найдена!");
+  rooms[c]=r;await pat("rooms/"+c+"/members",{[me.id]:true});document.getElementById("room-search-input").value="";openRoom(c);
+}
+async function openRoom(c){
+  activeRoom=String(c);const r=rooms[c];if(!r)return;
+  if(!r.members||!r.members[me.id])await pat("rooms/"+c+"/members",{[me.id]:true});
+  document.getElementById("rooms-list-view").style.display="none";document.getElementById("rooms-chat-view").style.display="flex";
+  document.getElementById("room-header-title").innerHTML=esc(r.name)+badge(r.badge);sync();
+}
+function exitRoomChat(){activeRoom=null;roomMsgs={};document.getElementById("rooms-chat-view").style.display="none";document.getElementById("rooms-list-view").style.display="flex";renderRooms()}
+
+function openRoomManageModal(){
+  const r=rooms[activeRoom];if(!r)return;
+  document.getElementById("manage-room-name").innerHTML=esc(r.name)+badge(r.badge);
+  document.getElementById("manage-room-info").textContent=`Код: ${r.id} • ${r.type==="channel"?"Канал":"Группа"}`;
+  const ow=String(r.owner)===String(me.id);
+  document.getElementById("owner-admin-controls").style.display=ow?"flex":"none";
+  if(ow)document.getElementById("room-pin-perm").value=r.pinPerm||"staff";
+  let h=`<div>👑 Владелец: <b>${esc((users[r.owner]||{}).nick||r.owner)}</b> (ID: ${r.owner})</div>`;
+  Object.keys(r.admins||{}).forEach(a=>{
+    const b=ow?`<button class="danger" style="padding:2px 6px;font-size:11px;margin-left:6px" onclick="remRoomAdm('${a}')">✕</button>`:"";
+    h+=`<div>🛡️ Админ: <b>${esc((users[a]||{}).nick||a)}</b> (ID: ${a}) ${b}</div>`;
+  });
+  document.getElementById("room-staff-list").innerHTML=h;document.getElementById("room-manage-modal").classList.add("open");
+}
+async function updateRoomPinPerm(){await pat("rooms/"+activeRoom,{pinPerm:document.getElementById("room-pin-perm").value});sync()}
+async function addRoomAdmin(){
+  const a=document.getElementById("new-admin-id").value.trim();if(!a||!users[a])return alert("Игрок не найден!");
+  await pat("rooms/"+activeRoom+"/admins",{[a]:true});await pat("rooms/"+activeRoom+"/members",{[a]:true});
+  document.getElementById("new-admin-id").value="";await sync();openRoomManageModal();
+}
+async function remRoomAdm(a){await del("rooms/"+activeRoom+"/admins/"+a);await sync();openRoomManageModal()}
+async function leaveCurrentRoom(){if(!activeRoom)return;await del("rooms/"+activeRoom+"/members/"+me.id);closeModal("room-manage-modal");exitRoomChat()}
+
+async function transferTokens(){
+  const tid=document.getElementById("transfer-id").value.trim(),amt=Math.floor(Number(document.getElementById("transfer-amount").value));
+  if(!tid||tid===String(me.id))return alert("Укажи ID другого игрока!");
+  if(!amt||amt<=0)return alert("Сумма должна быть больше 0!");
+  if((me.tokens||0)<amt)return alert("Недостаточно жетонов!");
+  const t=await g("users/"+tid);if(!t)return alert("Получатель не найден!");
+  await pat("users/"+me.id,{tokens:(me.tokens||0)-amt});await pat("users/"+tid,{tokens:(t.tokens||0)+amt});
+  await post("history/"+me.id,{text:`📤 Для ${t.nick} (${tid}): -${amt} 🪙`,time:Date.now()});
+  await post("history/"+tid,{text:`📥 От ${me.nick} (${me.id}): +${amt} 🪙`,time:Date.now()});
+  me.tokens-=amt;updHead();document.getElementById("transfer-id").value="";document.getElementById("transfer-amount").value="";loadBank();alert("Перевод выполнен!");
+}
+async function loadBank(){
+  const d=(await g("history/"+me.id))||{},it=Object.values(d).sort((a,b)=>(b.time||0)-(a.time||0)).slice(0,20);
+  document.getElementById("bank-history").innerHTML=it.length?it.map(i=>`<div class="history-item">${esc(i.text)}</div>`).join(""):`<div style="color:#94a3b8;font-size:13px">Операций пока нет.</div>`;
+}
+
+function toggleStickerDrawer(t){stTarget=t;const d=document.getElementById("sticker-drawer");d.classList.toggle("open");if(d.classList.contains("open"))renderStickerPack("ai")}
+function closeStickerDrawer(){document.getElementById("sticker-drawer").classList.remove("open")}
+function renderStickerPack(p){
+  ["ai","gif","meme"].forEach(x=>document.getElementById("st-tab-"+x).classList.toggle("active",x===p));
+  document.getElementById("sticker-grid").innerHTML=AI_MEDIA[p].map(i=>`<div class="sticker-card" onclick="sendMsg(stTarget,{t:'${i.t}',e:'${i.e}'})"><div style="font-size:22px;margin-bottom:4px">${i.e}</div><div>${i.t}</div></div>`).join("");
+}
+
+function openProfileModal(){document.getElementById("edit-nick").value=me.nick;tmpAva=me.ava||"😎";document.getElementById("profile-modal").classList.add("open")}
+function selAva(a,el){tmpAva=a;document.querySelectorAll(".ava-opt").forEach(x=>x.classList.remove("selected"));el.classList.add("selected")}
+function handleGalleryAva(ev){
+  const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=e=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=96;c.height=96;c.getContext("2d").drawImage(img,0,0,96,96);tmpAva=c.toDataURL("image/jpeg",0.75);alert("Фото загружено! Нажми «Сохранить».")};img.src=e.target.result};r.readAsDataURL(f);
+}
+async function saveProfile(){
+  const nick=document.getElementById("edit-nick").value.trim();if(!nick)return alert("Введи ник!");
+  const b=(nick===SECRET_NICK||me.badge==="gold")?"gold":me.badge;
+  await pat("users/"+me.id,{nick,ava:tmpAva,badge:b});me.nick=nick;me.ava=tmpAva;me.badge=b;updHead();closeModal("profile-modal");
+}
+
+function openAdminPanel(){
+  const cr=me.nick===SECRET_NICK||me.badge==="gold";
+  document.getElementById("admin-modal-title").textContent=cr?"👑 Панель Создателя":"🔴 Панель Админа";
+  document.getElementById("adm-ruby-btn").style.display=cr?"block":"none";
+  document.getElementById("creator-perms-box").style.display=cr?"flex":"none";
+  document.getElementById("perm-adm-badges").checked=perms.admBadges!==false;
+  document.getElementById("perm-adm-rooms").checked=perms.admRooms!==false;
+  document.getElementById("admin-modal").classList.add("open");
+}
+async function saveCreatorPerms(){perms={admBadges:document.getElementById("perm-adm-badges").checked,admRooms:document.getElementById("perm-adm-rooms").checked};await put("config/perms",perms)}
+async function adminSetBadge(type){
+  const cr=me.nick===SECRET_NICK||me.badge==="gold";
+  if(!cr&&perms.admBadges===false)return alert("Создатель запретил выдачу галочек!");
+  const id=document.getElementById("adm-target-id").value.trim();
+  if(users[id]){await pat("users/"+id,{badge:type});alert("Галочка игрока обновлена!")}
+  else if(rooms[id]){await pat("rooms/"+id,{badge:type});alert("Галочка комнаты обновлена!")}
+  else alert("Не найдено!");sync();
+}
+async function adminCloseRoom(){
+  const cr=me.nick===SECRET_NICK||me.badge==="gold";
+  if(!cr&&perms.admRooms===false)return alert("Создатель запретил удаление комнат!");
+  const id=document.getElementById("adm-target-id").value.trim();if(!rooms[id])return alert("Комната не найдена!");
+  await del("rooms/"+id);if(activeRoom===id)exitRoomChat();alert("Комната удалена!");sync();
+}
+function closeModal(id){document.getElementById(id).classList.remove("open")}
+
+async function sync(){
+  if(!me)return;
+  const[us,rm,gl,pr]=await Promise.all([g("users"),g("rooms"),g("global"),g("config/perms")]);
+  if(us){users=us;if(us[me.id]){me=us[me.id];updHead()}}
+  if(rm)rooms=rm;if(pr)perms=pr;
+  globMsgs=gl||{};renderMsgs("global-chat",globMsgs,"global");
+  if(activeTab==="dm"&&!activeDm)renderFriends();
+  if(activeTab==="rooms"&&!activeRoom)renderRooms();
+  if(activeDm){
+    const pid=pairId(me.id,activeDm),dd=(await g("dms/"+pid))||{};dmMsgs=dd.msgs||{};
+    Object.entries(dmMsgs).forEach(([k,m])=>{if(m&&String(m.uid)!==String(me.id)&&!m.read)pat("dms/"+pid+"/msgs/"+k,{read:true})});
+    const b=document.getElementById("dm-pin-banner");b.style.display=dd.pin?"flex":"none";
+    if(dd.pin)document.getElementById("dm-pin-text").textContent="📌 "+dd.pin;
+    const t=dd.typing&&dd.typing[activeDm];document.getElementById("dm-typing-status").textContent=(t&&Date.now()-t<3500)?"печатает...":"";
+    renderMsgs("dm-chat",dmMsgs,"dm");
+  }
+  if(activeRoom){ if(activeRoom){
+    const r=rooms[activeRoom];if(!r){alert("Комната удалена.");exitRoomChat();return}
+    roomMsgs=r.msgs||{};const b=document.getElementById("room-pin-banner");b.style.display=r.pin?"flex":"none";
+    if(r.pin)document.getElementById("room-pin-text").textContent="📌 "+r.pin;
+    const st=String(r.owner)===String(me.id)||(r.admins&&r.admins[me.id]);
+    document.getElementById("room-input-bar").style.display=(r.type==="group"||st)?"flex":"none";
+    renderMsgs("room-chat",roomMsgs,"room");
+  }
+}
+
+window.addEventListener("DOMContentLoaded",async()=>{
+  const id=localStorage.getItem("mg_id"),p=localStorage.getItem("mg_p");
+  if(id&&p){const u=await g("users/"+id);if(u&&u.pass===p)enter(u)}
+  setInterval(()=>{if(me)sync()},2500);
+});
+</script>
+</body>
+</html>
