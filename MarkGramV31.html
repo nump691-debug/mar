@@ -1072,3 +1072,395 @@ function renderRoomsDirectory() {
       await dbDel(`user_friends/${myUser.id}/${currentFriendId}`);
       exitDmChat();
     }
+      let typingTimer = null;
+    async function notifyTyping() {
+      if (!currentDmRoom || !myUser) return;
+      await dbSet(`dm_typing/${currentDmRoom}/${myUser.id}`, Date.now());
+    }
+
+    function openCreateRoomModal() {
+      document.getElementById('create-room-modal').classList.add('open');
+    }
+
+    async function createRoom() {
+      const name = document.getElementById('new-room-name').value.trim();
+      const type = document.getElementById('new-room-type').value;
+      const privacy = document.getElementById('new-room-privacy').value;
+      if (!name) return alert('Введи название!');
+
+      let code;
+      do { code = String(Math.floor(10000 + Math.random() * 90000)); } while (allRooms[code]);
+
+      const roomData = {
+        id: code,
+        name: name,
+        type: type,
+        privacy: privacy,
+        owner: myUser.id,
+        admins: {},
+        members: { [myUser.id]: true },
+        pinPerm: 'staff',
+        badge: null
+      };
+      await dbSet(`rooms/${code}`, roomData);
+      await dbPush(`room_msgs/${code}`, { system: true, text: `✨ Создано: ${name} (Код: ${code})`, time: Date.now() });
+      document.getElementById('new-room-name').value = '';
+      closeModal('create-room-modal');
+      allRooms[code] = roomData;
+      openRoom(code);
+    }
+
+    function renderRoomsDirectory() {
+      const q = document.getElementById('room-search-input').value.trim().toLowerCase();
+      const dir = document.getElementById('rooms-directory');
+      const list = Object.values(allRooms || {}).filter(r => {
+        if (!r || !r.id) return false;
+        const isMember = r.members && r.members[myUser.id];
+        if (r.privacy === 'private' && !isMember) return false;
+        if (!q) return true;
+        return r.name.toLowerCase().includes(q) || String(r.id).includes(q);
+      });
+
+      if (!list.length) {
+        dir.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:24px; font-size:13px;">Комнат пока нет. Создай (+) или введи 5-значный код!</div>`;
+        return;
+      }
+
+      dir.innerHTML = list.map(r => {
+        const icon = r.type === 'channel' ? '📢' : '👥';
+        const lock = r.privacy === 'private' ? '🔒' : '🌍';
+        return `<div class="room-item" onclick="openRoom('${r.id}')"><div><b>${icon} ${esc(r.name)}</b>${getBadgeHtml(r.badge)}<div style="font-size:11px; color:#94a3b8;">${lock} Код: ${r.id} • Участников: ${Object.keys(r.members || {}).length}</div></div><span style="color:#38bdf8;">Открыть →</span></div>`;
+      }).join('');
+    }
+
+    async function joinByCodeInput() {
+      const code = document.getElementById('room-search-input').value.trim();
+      if (!code) return alert('Введи 5-значный код!');
+      const room = allRooms[code] || await dbGet(`rooms/${code}`);
+      if (!room) return alert('Комната с таким кодом не найдена!');
+      allRooms[code] = room;
+      await dbSet(`rooms/${code}/members/${myUser.id}`, true);
+      document.getElementById('room-search-input').value = '';
+      openRoom(code);
+    }
+
+    async function openRoom(code) {
+      currentRoomId = String(code);
+      const r = allRooms[code];
+      if (!r) return;
+      if (!r.members || !r.members[myUser.id]) {
+        await dbSet(`rooms/${code}/members/${myUser.id}`, true);
+      }
+      cacheHashes['room-chat'] = '';
+      document.getElementById('rooms-list-view').style.display = 'none';
+      document.getElementById('rooms-chat-view').style.display = 'flex';
+      document.getElementById('room-header-title').innerHTML = esc(r.name) + getBadgeHtml(r.badge);
+      syncAll();
+    }
+
+    function exitRoomChat() {
+      currentRoomId = null;
+      document.getElementById('rooms-chat-view').style.display = 'none';
+      document.getElementById('rooms-list-view').style.display = 'flex';
+      renderRoomsDirectory();
+    }
+
+    function openRoomManageModal() {
+      const r = allRooms[currentRoomId];
+      if (!r) return;
+      document.getElementById('manage-room-name').innerHTML = esc(r.name) + getBadgeHtml(r.badge);
+      document.getElementById('manage-room-info').textContent = `Код: ${r.id} • ${r.type === 'channel' ? 'Канал' : 'Группа'} • ${r.privacy === 'private' ? 'Приватный' : 'Публичный'}`;
+
+      const isOwner = String(r.owner) === String(myUser.id);
+      document.getElementById('owner-admin-controls').style.display = isOwner ? 'flex' : 'none';
+      if (isOwner) document.getElementById('room-pin-perm').value = r.pinPerm || 'staff';
+
+      const ownerUser = allUsers[r.owner] || { nick: 'ID ' + r.owner };
+      let staffHtml = `<div>👑 Владелец: <b>${esc(ownerUser.nick)}</b> (ID: ${r.owner})</div>`;
+      Object.keys(r.admins || {}).forEach(aid => {
+        const au = allUsers[aid] || { nick: 'ID ' + aid };
+        const remBtn = isOwner ? `<button class="danger" style="padding:2px 6px; font-size:11px; margin-left:6px;" onclick="removeRoomAdmin('${aid}')">✕</button>` : '';
+        staffHtml += `<div>🛡️ Админ: <b>${esc(au.nick)}</b> (ID: ${aid}) ${remBtn}</div>`;
+      });
+      document.getElementById('room-staff-list').innerHTML = staffHtml;
+      document.getElementById('room-manage-modal').classList.add('open');
+    }
+
+    async function updateRoomPinPerm() {
+      const val = document.getElementById('room-pin-perm').value;
+      await dbSet(`rooms/${currentRoomId}/pinPerm`, val);
+      syncAll();
+    }
+
+    async function addRoomAdmin() {
+      const aid = document.getElementById('new-admin-id').value.trim();
+      if (!aid || !allUsers[aid]) return alert('Пользователь не найден!');
+      await dbSet(`rooms/${currentRoomId}/admins/${aid}`, true);
+      await dbSet(`rooms/${currentRoomId}/members/${aid}`, true);
+      document.getElementById('new-admin-id').value = '';
+      await syncAll();
+      openRoomManageModal();
+    }
+
+    async function removeRoomAdmin(aid) {
+      await dbDel(`rooms/${currentRoomId}/admins/${aid}`);
+      await syncAll();
+      openRoomManageModal();
+    }
+
+    async function leaveCurrentRoom() {
+      if (!currentRoomId) return;
+      await dbDel(`rooms/${currentRoomId}/members/${myUser.id}`);
+      closeModal('room-manage-modal');
+      exitRoomChat();
+    }
+
+    async function transferTokens() {
+      const tid = document.getElementById('transfer-id').value.trim();
+      const amount = Math.floor(Number(document.getElementById('transfer-amount').value));
+      if (!tid || tid === String(myUser.id)) return alert('Укажи ID другого игрока!');
+      if (!amount || amount <= 0) return alert('Введи сумму больше 0!');
+      if ((myUser.tokens || 0) < amount) return alert('Недостаточно жетонов!');
+
+      const target = allUsers[tid] || await dbGet(`users/${tid}`);
+      if (!target) return alert('Получатель не найден!');
+
+      const myNew = (myUser.tokens || 0) - amount;
+      const targetNew = (target.tokens || 0) + amount;
+      await dbSet(`users/${myUser.id}/tokens`, myNew);
+      await dbSet(`users/${tid}/tokens`, targetNew);
+      await dbPush(`bank_history/${myUser.id}`, { text: `📤 Перевод для ${target.nick} (ID ${tid}): -${amount} 🪙`, time: Date.now() });
+      await dbPush(`bank_history/${tid}`, { text: `📥 Перевод от ${myUser.nick} (ID ${myUser.id}): +${amount} 🪙`, time: Date.now() });
+
+      myUser.tokens = myNew;
+      document.getElementById('header-tokens').textContent = myNew;
+      document.getElementById('transfer-id').value = '';
+      document.getElementById('transfer-amount').value = '';
+      loadBankHistory();
+      alert('Перевод выполнен!');
+    }
+
+    async function loadBankHistory() {
+      const data = await dbGet(`bank_history/${myUser.id}`) || {};
+      const items = Object.values(data).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 20);
+      document.getElementById('bank-history').innerHTML = items.length
+        ? items.map(i => `<div class="history-item">${esc(i.text)}</div>`).join('')
+        : `<div style="color:#94a3b8; font-size:13px;">Операций пока нет.</div>`;
+    }
+          let currentStickerTab = 'ai';
+    let stickerTargetChat = 'global';
+
+    function toggleStickerDrawer(chatType) {
+      stickerTargetChat = chatType;
+      const drawer = document.getElementById('sticker-drawer');
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) renderStickerPack(currentStickerTab);
+    }
+
+    function closeStickerDrawer() {
+      document.getElementById('sticker-drawer').classList.remove('open');
+    }
+
+    function renderStickerPack(pack) {
+      currentStickerTab = pack;
+      ['ai', 'gif', 'meme'].forEach(p => {
+        document.getElementById('st-tab-' + p).classList.toggle('active', p === pack);
+      });
+      const grid = document.getElementById('sticker-grid');
+      grid.innerHTML = (AI_MEDIA[pack] || []).map(item => `
+        <div class="sticker-card" onclick="sendMediaSticker('${pack}', '${item.id}')">
+          ${item.svg ? item.svg : `<div style="font-size:20px; font-weight:bold; padding:14px 0;">${esc(item.text)}</div>`}
+          <span style="margin-top:4px; color:#cbd5e1;">${esc(item.title)}</span>
+        </div>
+      `).join('');
+    }
+
+    async function sendMediaSticker(pack, id) {
+      const item = (AI_MEDIA[pack] || []).find(x => x.id === id);
+      if (!item) return;
+      closeStickerDrawer();
+      await sendMsg(stickerTargetChat, { mediaType: pack, mediaId: item.id, title: item.title });
+    }
+
+    let selectedAva = '😎';
+    function openProfileModal() {
+      document.getElementById('edit-nick').value = myUser.nick;
+      selectedAva = myUser.ava || '😎';
+      document.getElementById('ava-presets').innerHTML = AVA_LIST.map(a =>
+        `<div class="ava-opt ${a === selectedAva ? 'selected' : ''}" onclick="selectPresetAva('${a}', this)">${a}</div>`
+      ).join('');
+      document.getElementById('profile-modal').classList.add('open');
+    }
+
+    function selectPresetAva(ava, el) {
+      selectedAva = ava;
+      document.querySelectorAll('.ava-opt').forEach(x => x.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function handleGalleryAva(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 96;
+          canvas.height = 96;
+          canvas.getContext('2d').drawImage(img, 0, 0, 96, 96);
+          selectedAva = canvas.toDataURL('image/jpeg', 0.75);
+          alert('Фото загружено! Нажми «Сохранить».');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProfile() {
+      const newNick = document.getElementById('edit-nick').value.trim();
+      if (!newNick) return alert('Ник не может быть пустым!');
+      const isCreator = newNick === SECRET_NICK || myUser.badge === 'gold';
+      const newBadge = isCreator ? 'gold' : (myUser.badge || null);
+
+      await dbSet(`users/${myUser.id}/nick`, newNick);
+      await dbSet(`users/${myUser.id}/ava`, selectedAva);
+      await dbSet(`users/${myUser.id}/badge`, newBadge);
+
+      myUser.nick = newNick;
+      myUser.ava = selectedAva;
+      myUser.badge = newBadge;
+      localStorage.setItem('markgram_user', JSON.stringify(myUser));
+      updateHeaderUI();
+      closeModal('profile-modal');
+    }
+
+    function logoutAccount() {
+      localStorage.removeItem('markgram_user');
+      location.reload();
+    }
+
+    function openAdminPanel() {
+      const isCreator = myUser.nick === SECRET_NICK || myUser.badge === 'gold';
+      document.getElementById('admin-modal-title').textContent = isCreator ? '👑 Панель Создателя' : '🔴 Панель Админа';
+      document.getElementById('adm-ruby-btn').style.display = isCreator ? 'block' : 'none';
+      document.getElementById('creator-perms-box').style.display = isCreator ? 'flex' : 'none';
+      document.getElementById('perm-adm-badges').checked = creatorPerms.admBadges !== false;
+      document.getElementById('perm-adm-rooms').checked = creatorPerms.admRooms !== false;
+      document.getElementById('admin-modal').classList.add('open');
+    }
+
+    async function saveCreatorPerms() {
+      creatorPerms = {
+        admBadges: document.getElementById('perm-adm-badges').checked,
+        admRooms: document.getElementById('perm-adm-rooms').checked
+      };
+      await dbSet('config/perms', creatorPerms);
+    }
+
+    async function adminSetBadge(type) {
+      const isCreator = myUser.nick === SECRET_NICK || myUser.badge === 'gold';
+      if (!isCreator && creatorPerms.admBadges === false) {
+        return alert('Создатель отключил выдачу галочек для админов!');
+      }
+      const tid = document.getElementById('adm-target-id').value.trim();
+      if (!tid) return alert('Введи 5-значный ID игрока или код комнаты!');
+
+      if (allUsers[tid]) {
+        if (allUsers[tid].nick === SECRET_NICK && !isCreator) return alert('Нельзя менять галочку Создателя!');
+        await dbSet(`users/${tid}/badge`, type);
+        alert('Галочка игрока обновлена!');
+      } else if (allRooms[tid]) {
+        await dbSet(`rooms/${tid}/badge`, type);
+        alert('Галочка канала/группы обновлена!');
+      } else {
+        alert('Игрок или комната с таким ID не найдены!');
+      }
+      syncAll();
+    }
+
+    async function adminCloseRoom() {
+      const isCreator = myUser.nick === SECRET_NICK || myUser.badge === 'gold';
+      if (!isCreator && creatorPerms.admRooms === false) {
+        return alert('Создатель отключил закрытие комнат для админов!');
+      }
+      const tid = document.getElementById('adm-target-id').value.trim();
+      if (!tid || !allRooms[tid]) return alert('Комната с таким кодом не найдена!');
+      await dbDel(`rooms/${tid}`);
+      await dbDel(`room_msgs/${tid}`);
+      if (currentRoomId === tid) exitRoomChat();
+      alert('Канал/группа закрыты и удалены!');
+      syncAll();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function syncAll() {
+      if (!myUser) return;
+      const [users, rooms, glob, perms] = await Promise.all([
+        dbGet('users'),
+        dbGet('rooms'),
+        dbGet('global_msgs'),
+        dbGet('config/perms')
+      ]);
+
+      if (users) {
+        allUsers = users;
+        if (users[myUser.id]) {
+          myUser = users[myUser.id];
+          updateHeaderUI();
+        }
+      }
+      if (rooms) allRooms = rooms;
+      if (perms) creatorPerms = perms;
+
+      renderMessages('global-chat', glob || {}, 'global');
+
+      if (currentDmRoom && currentFriendId) {
+        const [dMsgs, dPin, dTyp] = await Promise.all([
+          dbGet(`dm_msgs/${currentDmRoom}`),
+          dbGet(`dm_pins/${currentDmRoom}`),
+          dbGet(`dm_typing/${currentDmRoom}/${currentFriendId}`)
+        ]);
+        const banner = document.getElementById('dm-pin-banner');
+        if (dPin) {
+          banner.style.display = 'flex';
+          document.getElementById('dm-pin-text').textContent = '📌 ' + dPin;
+        } else {
+          banner.style.display = 'none';
+        }
+        document.getElementById('dm-typing-status').textContent = (dTyp && Date.now() - dTyp < 3500) ? 'печатает...' : '';
+        renderMessages('dm-chat', dMsgs || {}, 'dm');
+      }
+
+      if (currentRoomId) {
+        const r = allRooms[currentRoomId];
+        if (!r) {
+          alert('Эта комната была закрыта или удалена.');
+          exitRoomChat();
+          return;
+        }
+        const [rMsgs, rPin] = await Promise.all([
+          dbGet(`room_msgs/${currentRoomId}`),
+          dbGet(`room_pins/${currentRoomId}`)
+        ]);
+        const banner = document.getElementById('room-pin-banner');
+        if (rPin) {
+          banner.style.display = 'flex';
+          document.getElementById('room-pin-text').textContent = '📌 ' + rPin;
+        } else {
+          banner.style.display = 'none';
+        }
+        const isStaff = String(r.owner) === String(myUser.id) || (r.admins && r.admins[myUser.id]);
+        document.getElementById('room-input-bar').style.display = (r.type === 'group' || isStaff) ? 'flex' : 'none';
+        renderMessages('room-chat', rMsgs || {}, 'room');
+      }
+    }
+
+    setInterval(() => { if (myUser) syncAll(); }, 2500);
+  </script>
+</body>
+</html>
+
