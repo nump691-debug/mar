@@ -597,3 +597,51 @@ window.addEventListener("DOMContentLoaded",async()=>{
 </script>
 </body>
 </html>
+<script>
+  window.onerror = function(msg, url, line) {
+    alert("Ошибка в коде на строке " + line + ": " + msg);
+  };
+
+  setAuthMode = function(m) {
+    window.mgM = m;
+    document.getElementById("auth-tab-reg").classList.toggle("active", m === "reg");
+    document.getElementById("auth-tab-login").classList.toggle("active", m === "login");
+    document.getElementById("auth-submit-btn").textContent = m === "reg" ? "Создать аккаунт (+100 🪙)" : "Войти в аккаунт";
+  };
+
+  submitAuth = async function() {
+    const btn = document.getElementById("auth-submit-btn");
+    const v = document.getElementById("auth-nick").value.trim();
+    const p = document.getElementById("auth-pass").value.trim();
+    if (!v || p.length < 4) return alert("Введи ник/ID и пароль (минимум 4 символа)!");
+
+    btn.textContent = "⏳ Подключение к базе...";
+    try {
+      const base = "https://firebasedatabase.app";
+      const res = await fetch(base + "users.json");
+      if (!res.ok) throw new Error("База ответила кодом " + res.status);
+      const users = (await res.json()) || {};
+
+      if ((window.mgM || "reg") === "reg") {
+        let id = String(Math.floor(10000 + Math.random() * 90000));
+        const u = { id, nick: v, pass: p, ava: "😎", tokens: 100, badge: v === "Маратик679911" ? "gold" : null };
+        await fetch(base + "users/" + id + ".json", { method: "PUT", body: JSON.stringify(u) });
+        alert("✅ Готово! Твой ID: " + id);
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("header-nick").textContent = v;
+        document.getElementById("header-id").textContent = id;
+        document.getElementById("header-tokens").textContent = 100;
+      } else {
+        const u = users[v] || Object.values(users).find(x => x && x.nick === v);
+        if (!u || u.pass !== p) { btn.textContent = "Войти в аккаунт"; return alert("Неверный логин или пароль!"); }
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("header-nick").textContent = u.nick;
+        document.getElementById("header-id").textContent = u.id;
+        document.getElementById("header-tokens").textContent = u.tokens ?? 100;
+      }
+    } catch (e) {
+      btn.textContent = "Попробовать снова";
+      alert("❌ Ошибка сети/базы: " + e.message + " (попробуй включить/выключить VPN)");
+    }
+  };
+</script>
