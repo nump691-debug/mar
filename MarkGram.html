@@ -267,6 +267,29 @@
       </div>
       <div style="font-size:12px; color:#94a3b8; font-weight:bold;">✅ Галочка игроку (по ID):</div>
       <div style="display:flex; gap:6px;">
+        <div id="bot-manager-settings" style="background:#0f172a; padding:10px; border-radius:10px; border:1px solid #334155; display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:bold; color:#38bdf8; cursor:pointer;">
+            <input type="checkbox" id="bot-enabled" style="width:auto;" onchange="saveBotSettings()"> 🤖 Включить Чат-менеджера (Бота)
+          </label>
+          <div style="font-size:11px; color:#94a3b8;">Наказание за мат:</div>
+          <select id="bot-swear-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
+            <option value="censor">⭐ Только цензура (***)</option>
+            <option value="warn">⚠️ Цензура + предупреждение бота</option>
+            <option value="mute">🔇 Удалить + мут на 5 минут</option>
+          </select>
+          <div style="font-size:11px; color:#94a3b8;">Наказание за спам (частые сообщения):</div>
+          <select id="bot-spam-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
+            <option value="off">🟢 Выключено</option>
+            <option value="warn">⚠️ Предупреждение бота</option>
+            <option value="mute">🔇 Удалить + мут на 5 минут</option>
+          </select>
+          <div style="font-size:11px; color:#94a3b8;">Наказание за ссылки:</div>
+          <select id="bot-link-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
+            <option value="off">🟢 Разрешить ссылки</option>
+            <option value="del">🗑️ Удалять ссылки</option>
+            <option value="mute">🔇 Удалить + мут на 5 минут</option>
+          </select>
+        </div>
         <input type="number" id="adm-user-id" placeholder="ID игрока...">
         <button onclick="adminToggleUserVerify(true)">Выдать</button>
         <button class="danger" onclick="adminToggleUserVerify(false)">Снять</button>
@@ -1676,6 +1699,183 @@
       openAdminModal();
       renderRoomsDirectory();
     }
+    // === УМНАЯ ЦЕНЗУРА МАТА И ЧАТ-МЕНЕДЖЕР (БОТ) ===
+    const BAD_ROOTS = [
+      'бля', 'хуй', 'хуе', 'хуи', 'хуя', 'пизд', 'еба', 'ебл', 'ебн', 'ебу', 'ёб',
+      'сук', 'суч', 'муд', 'гандон', 'гондон', 'пидор', 'пидар', 'шлюх', 'залуп', 'дроч', 'чмо', 'уеб'
+    ];
+
+    function normalizeForCensor(str) {
+      const map = {
+        'a':'а','@':'а','4':'а','b':'б','6':'б','v':'в','g':'г','d':'д','e':'е','3':'з',
+        'i':'и','1':'и','k':'к','l':'л','m':'м','n':'н','o':'о','0':'о','p':'р','r':'р',
+        'c':'с','s':'с','$':'с','t':'т','y':'у','u':'у','x':'х','h':'х'
+      };
+      return str.toLowerCase()
+        .split('').map(ch => map[ch] || ch).join('')
+        .replace(/[^а-яё]/g, '')
+        .replace(/(.)\1+/g, '$1');
+    }
+
+    function hasProfanity(text) {
+      if (!text) return false;
+      // Проверка по каждому слову и по склеенной строке (против "б л я т ь")
+      const words = text.split(/\s+/);
+      for (const w of words) {
+        const norm = normalizeForCensor(w);
+        if (BAD_ROOTS.some(r => norm.includes(r))) return true;
+      }
+      const joined = normalizeForCensor(text);
+      return BAD_ROOTS.some(r => joined.includes(r));
+    }
+
+    function censorText(text) {
+      if (!text) return text;
+      const words = text.split(/(\s+)/);
+      const cleaned = words.map(part => {
+        if (/^\s+$/.test(part)) return part;
+        const norm = normalizeForCensor(part);
+        if (BAD_ROOTS.some(r => norm.includes(r))) {
+          return '*'.repeat(Math.max(3, part.length));
+        }
+        return part;
+      }).join('');
+      // Если мат был разбит пробелами ("б л я"), заменяем всю фразу
+      if (hasProfanity(cleaned)) return '*** [цензура] ***';
+      return cleaned;
+    }
+
+    // Загрузка настроек бота при открытии управления комнатой
+    const baseOpenRoomManage = openRoomManageModal;
+    openRoomManageModal = function() {
+      baseOpenRoomManage();
+      if (!currentRoom) return;
+      const isGroup = currentRoom.type === 'group';
+      document.getElementById('bot-manager-settings').style.display = isGroup ? 'flex' : 'none';
+      const bot = currentRoom.bot || {};
+      document.getElementById('bot-enabled').checked = !!bot.enabled;
+      document.getElementById('bot-swear-act').value = bot.swear || 'censor';
+      document.getElementById('bot-spam-act').value = bot.spam || 'off';
+      document.getElementById('bot-link-act').value = bot.links || 'off';
+    };
+
+    async function saveBotSettings() {
+      if (!currentRoom || currentRoom.ownerId !== myUser.id) return;
+      const botCfg = {
+        enabled: document.getElementById('bot-enabled').checked,
+        swear: document.getElementById('bot-swear-act').value,
+        spam: document.getElementById('bot-spam-act').value,
+        links: document.getElementById('bot-link-act').value
+      };
+      await dbPatch('rooms/' + currentRoom.id, { bot: botCfg });
+      currentRoom.bot = botCfg;
+    }
+
+    // Перехват отправки сообщений: цензура + модерация бота
+    let recentMsgTimes = [], lastSentStr = '';
+    const baseSendMsg = sendMsg;
+    sendMsg = async function(type, presetText = null, mediaId = null) {
+      const inputId = type === 'global' ? 'global-input' : (type === 'dm' ? 'dm-input' : 'room-input');
+      const inputEl = document.getElementById(inputId);
+      let rawText = presetText !== null ? presetText : inputEl.value.trim();
+      if (!rawText) return;
+
+      // Проверка в группе с включённым Чат-менеджером
+      if (type === 'room' && currentRoom && currentRoom.type === 'group') {
+        const mutedUntil = currentRoom.muted && currentRoom.muted[myUser.id];
+        if (mutedUntil && Date.now() < mutedUntil) {
+          const secLeft = Math.ceil((mutedUntil - Date.now()) / 1000);
+          return alert(`🔇 Чат-менеджер: у тебя мут ещё на ${secLeft} сек.`);
+        }
+
+        const bot = currentRoom.bot || {};
+        const isStaff = isRoomStaff(currentRoom);
+
+        // Команды бота
+        if (rawText.toLowerCase() === '!правила') {
+          if (presetText === null) inputEl.value = '';
+          const rulesTxt = bot.enabled
+            ? `🤖 Правила чата: Мат — ${bot.swear}, Спам — ${bot.spam}, Ссылки — ${bot.links}`
+            : `🤖 Чат-менеджер в этой группе сейчас выключен.`;
+          await dbPush('room_chats/' + currentRoom.id, { system: true, text: rulesTxt });
+          syncAll();
+          return;
+        }
+        if (isStaff && rawText.toLowerCase().startsWith('!мут ')) {
+          const targetId = rawText.split(' ')[1];
+          if (targetId) {
+            if (presetText === null) inputEl.value = '';
+            await dbSet(`rooms/${currentRoom.id}/muted/${targetId}`, Date.now() + 5 * 60 * 1000);
+            await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: игрок [${targetId}] получил мут на 5 мин.` });
+            syncAll();
+            return;
+          }
+        }
+        if (isStaff && rawText.toLowerCase().startsWith('!размут ')) {
+          const targetId = rawText.split(' ')[1];
+          if (targetId) {
+            if (presetText === null) inputEl.value = '';
+            await dbDel(`rooms/${currentRoom.id}/muted/${targetId}`);
+            await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: с игрока [${targetId}] снят мут.` });
+            syncAll();
+            return;
+          }
+        }
+
+        // Авто-модерация обычных участников
+        if (bot.enabled && !isStaff) {
+          const now = Date.now();
+          recentMsgTimes = recentMsgTimes.filter(t => now - t < 5000);
+          recentMsgTimes.push(now);
+          const isSpam = recentMsgTimes.length > 3 || (rawText === lastSentStr && rawText.length > 2);
+          lastSentStr = rawText;
+
+          const hasLink = /(https?:\/\/|www\.|t\.me\/|\.ru\b|\.com\b)/i.test(rawText);
+          const isSwear = hasProfanity(rawText);
+
+          if (isSpam && bot.spam !== 'off') {
+            if (presetText === null) inputEl.value = '';
+            if (bot.spam === 'mute') {
+              await dbSet(`rooms/${currentRoom.id}/muted/${myUser.id}`, now + 5 * 60 * 1000);
+              await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: ${myUser.nick} получил(а) мут на 5 мин. за спам!` });
+            } else {
+              await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: ⚠️ ${myUser.nick}, не спамь в чате!` });
+            }
+            syncAll();
+            return;
+          }
+
+          if (hasLink && bot.links !== 'off') {
+            if (presetText === null) inputEl.value = '';
+            if (bot.links === 'mute') {
+              await dbSet(`rooms/${currentRoom.id}/muted/${myUser.id}`, now + 5 * 60 * 1000);
+              await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: ${myUser.nick} получил(а) мут на 5 мин. за рекламу/ссылки!` });
+            } else {
+              await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: 🗑️ Ссылка от ${myUser.nick} удалена.` });
+            }
+            syncAll();
+            return;
+          }
+
+          if (isSwear && bot.swear !== 'censor') {
+            if (presetText === null) inputEl.value = '';
+            if (bot.swear === 'mute') {
+              await dbSet(`rooms/${currentRoom.id}/muted/${myUser.id}`, now + 5 * 60 * 1000);
+              await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: ${myUser.nick} получил(а) мут на 5 мин. за мат!` });
+              syncAll();
+              return;
+            } else if (bot.swear === 'warn') {
+              await dbPush('room_chats/' + currentRoom.id, { system: true, text: `🤖 Чат-менеджер: ⚠️ ${myUser.nick}, соблюдай культуру речи!` });
+            }
+          }
+        }
+      }
+
+      // Применяем умную цензуру ко всем текстовым сообщениям
+      const safeText = censorText(rawText);
+      if (presetText === null) inputEl.value = '';
+      await baseSendMsg(type, safeText, mediaId);
+    };
 
 </script>
 </body>
