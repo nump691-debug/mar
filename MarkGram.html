@@ -68,7 +68,21 @@
     nav { display: flex; background: #1e293b; border-top: 1px solid #334155; }
     nav button { flex: 1; background: transparent; color: #94a3b8; border-radius: 0; padding: 12px 4px; font-size: 12px; }
     nav button.active { color: #38bdf8; border-top: 2px solid #38bdf8; }
-  </style>
+    /* Кликер, звонки и комментарии */
+    .hamster-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px; overflow-y: auto; }
+    .coin-btn { width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fde047, #f59e0b 65%, #b45309); border: 6px solid #fef08a; box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 64px; cursor: pointer; position: relative; transition: transform 0.06s; }
+    .coin-btn:active { transform: scale(0.93); }
+    .float-tap { position: fixed; color: #fde047; font-weight: 900; font-size: 22px; pointer-events: none; animation: floatUp 0.7s ease-out forwards; z-index: 95; text-shadow: 0 2px 4px #000; }
+    @keyframes floatUp { to { transform: translateY(-65px); opacity: 0; } }
+    .energy-bar { width: 100%; max-width: 300px; height: 14px; background: #1e293b; border-radius: 10px; border: 1px solid #334155; overflow: hidden; margin-top: 8px; }
+    .energy-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.2s; }
+    .upg-grid { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .upg-item { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
+    .post-comments-btn { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 12px; color: #38bdf8; font-weight: bold; display: flex; justify-content: space-between; }
+    .call-screen { position: fixed; inset: 0; background: radial-gradient(circle at top, #1e293b, #0f172a); z-index: 110; display: none; flex-direction: column; align-items: center; justify-content: space-around; padding: 30px; text-align: center; }
+    .call-screen.open { display: flex; }
+
+</style>
 </head>
 <body>
   <div id="login-screen">
@@ -153,8 +167,28 @@
       <h3 style="padding: 0 14px 8px; font-size: 14px; color: #94a3b8;">Последние операции</h3>
       <div id="bank-history" class="history-list"></div>
     </section>
-  </main>
+      <section id="tab-game" class="tab-content">
+      <div class="hamster-wrap">
+        <div style="text-align:center;">
+          <div style="font-size:13px; color:#94a3b8;">100 кликов = 1 🪙 жетон на счёт</div>
+          <div style="font-size:28px; font-weight:900; color:#fbbf24; margin-top:4px;">⚡ <span id="click-progress">0</span> / 100</div>
+        </div>
 
+        <div class="coin-btn" id="hamster-btn" onclick="tapHamster(event)">
+          <span>🐹</span>
+          <span style="font-size:14px; font-weight:900; color:#0f172a; margin-top:-6px;">+<span id="tap-power-lbl">1</span></span>
+        </div>
+
+        <div style="width:100%; max-width:300px; text-align:center;">
+          <div style="font-size:12px; color:#cbd5e1;">🔋 Энергия: <span id="energy-val">500</span> / <span id="energy-max">500</span></div>
+          <div class="energy-bar"><div id="energy-fill" class="energy-fill" style="width:100%;"></div></div>
+        </div>
+
+        <div class="upg-grid" id="upg-list"></div>
+      </div>
+    </section>
+
+  </main>
   <div id="sticker-drawer" class="sticker-drawer">
     <div class="sticker-tabs">
       <button id="st-tab-ai" class="active" onclick="renderStickerPack('ai')">🎨 ИИ-Стикеры</button>
@@ -165,12 +199,19 @@
     <div id="sticker-grid" class="sticker-grid"></div>
   </div>
 
-  <nav>
+  
+      <nav>
     <button id="nav-global" class="active" onclick="switchTab('global')">🌍 Чат</button>
     <button id="nav-dm" onclick="switchTab('dm')">💬 Друг</button>
     <button id="nav-rooms" onclick="switchTab('rooms')">📢 Каналы</button>
+    <button id="nav-game" onclick="switchTab('game')">🐹 Тап</button>
     <button id="nav-bank" onclick="switchTab('bank')">🪙 Банк</button>
   </nav>
+
+    
+    
+    
+  
   <div id="profile-modal" class="modal">
     <div class="modal-box">
       <h3 style="color:#38bdf8;">✏️ Профиль</h3>
@@ -197,8 +238,12 @@
       <h3 id="manage-room-name" style="color:#38bdf8;">Управление</h3>
       <div id="manage-room-info" style="font-size:13px; color:#94a3b8;"></div>
       <div id="owner-admin-controls" style="display:none; flex-direction:column; gap:8px; border-top:1px solid #334155; padding-top:10px;">
+      
+
         <div style="font-size:13px; font-weight:bold; color:#fbbf24;">👑 Панель владельца:</div>
+        <button class="secondary" onclick="openRoomEditModal()">✏️ Изменить название и аватарку</button>
         <div style="font-size:12px; color:#94a3b8;">Кто может закреплять сообщения:</div>
+
         <select id="room-pin-perm" onchange="updateRoomPinPerm()"><option value="all">👥 Все участники</option><option value="staff">🛡️ Только владелец и админы</option><option value="none">🚫 Запретить закреп всем</option></select>
         <div style="display:flex; gap:6px;"><input type="number" id="new-admin-id" placeholder="ID игрока для админки"><button onclick="addRoomAdmin()">+ Админ</button></div>
       </div>
@@ -220,7 +265,65 @@
       <button class="secondary" onclick="closeModal('msg-action-modal')">Отмена</button>
     </div>
   </div>
-  <script>
+    <!-- Редактирование группы / канала -->
+  <div id="room-edit-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8;">✏️ Настройки чата / канала</h3>
+      <input type="text" id="edit-room-name" placeholder="Новое название..." maxlength="24">
+      <div style="font-size:13px; color:#94a3b8;">Аватарка (эмодзи или фото):</div>
+      <div class="ava-grid" id="room-ava-presets"></div>
+      <label style="background:#334155; padding:9px; border-radius:10px; text-align:center; font-size:13px; cursor:pointer;">🖼️ Фото из галереи<input type="file" accept="image/*" style="display:none;" onchange="handleRoomGalleryAva(event)"></label>
+      <div id="channel-comments-toggle-wrap" style="display:none; font-size:13px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="edit-room-comments" style="width:auto;"> 💬 Разрешить комментарии под постами</label>
+      </div>
+      <div style="display:flex; gap:8px;"><button style="flex:1;" onclick="saveRoomEdit()">Сохранить</button><button class="secondary" onclick="closeModal('room-edit-modal')">Отмена</button></div>
+    </div>
+  </div>
+
+  <!-- Локальное редактирование друга в ЛС -->
+  <div id="friend-edit-modal" class="modal">
+    <div class="modal-box">
+      <h3 style="color:#38bdf8;">✏️ Изменить контакт</h3>
+      <input type="text" id="edit-friend-nick" placeholder="Имя друга для тебя..." maxlength="24">
+      <div class="ava-grid" id="friend-ava-presets"></div>
+      <label style="background:#334155; padding:9px; border-radius:10px; text-align:center; font-size:13px; cursor:pointer;">🖼️ Фото из галереи<input type="file" accept="image/*" style="display:none;" onchange="handleFriendGalleryAva(event)"></label>
+      <div style="display:flex; gap:8px;"><button style="flex:1;" onclick="saveFriendEdit()">Сохранить</button><button class="secondary" onclick="closeModal('friend-edit-modal')">Отмена</button></div>
+    </div>
+  </div>
+
+  <!-- Комментарии под постом канала -->
+  <div id="comments-modal" class="modal">
+    <div class="modal-box" style="max-width:380px; height:75dvh;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="color:#38bdf8; font-size:16px;">💬 Комментарии к посту</h3>
+        <button class="secondary" style="padding:4px 9px;" onclick="closeModal('comments-modal')">✕</button>
+      </div>
+      <div id="comments-post-preview" style="background:#0f172a; padding:8px 10px; border-radius:8px; font-size:12px; color:#cbd5e1; border-left:3px solid #38bdf8;"></div>
+      <div id="comments-list" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px 0;"></div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="comment-input" placeholder="Написать комментарий..." onkeypress="if(event.key==='Enter') sendPostComment()">
+        <button onclick="sendPostComment()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран голосового звонка -->
+  <div id="call-screen" class="call-screen">
+    <div>
+      <div id="call-status" style="color:#38bdf8; font-weight:bold; font-size:15px; margin-bottom:14px;">📞 Вызов...</div>
+      <div id="call-ava" class="avatar-circle" style="width:90px; height:90px; font-size:44px; margin:0 auto 12px;">😎</div>
+      <div id="call-peer-name" style="font-size:22px; font-weight:bold;">Собеседник</div>
+      <div id="call-timer" style="color:#94a3b8; font-size:14px; margin-top:6px;">00:00</div>
+    </div>
+    <audio id="remote-audio" autoplay></audio>
+    <div style="display:flex; gap:18px;">
+      <button id="btn-accept-call" style="display:none; background:#22c55e; color:#0f172a; padding:14px 24px; border-radius:30px; font-size:16px;" onclick="acceptIncomingCall()">📞 Ответить</button>
+      <button id="btn-mute-call" class="secondary" style="padding:14px 20px; border-radius:30px; font-size:16px;" onclick="toggleMuteCall()">🎙️ Вкл</button>
+      <button class="danger" style="padding:14px 24px; border-radius:30px; font-size:16px;" onclick="endCall(true)">📵 Сбросить</button>
+    </div>
+  </div>
+
+    <script>
     const SECRET_NICK = "Маратик679911";
     const DB_BASE = ["ht", "tps://", "project-2565799238130178656-default-rtdb", ".europe-west1.firebasedatabase.app/markgram/"].join("");
     const AVA_LIST = ["😎", "🦊", "🐱", "🐶", "🦁", "🐸", "🤖", "👾", "🔥", "👑"];
@@ -804,6 +907,360 @@
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function copyId() { navigator.clipboard.writeText(myUser.id); alert('Твой ID скопирован: ' + myUser.id); }
     function escapeHtml(t) { const d = document.createElement('div'); d.innerText = t; return d.innerHTML; }
-  </script>
+  // === HAMSTER КЛИКЕР (100 КЛИКОВ = 1 ЖЕТОН) ===
+    let tapState = JSON.parse(localStorage.getItem('markgram_tap')) || {
+      clicks: 0, power: 1, maxEnergy: 500, energy: 500, autoTap: 0
+    };
+
+    function saveTapState() {
+      localStorage.setItem('markgram_tap', JSON.stringify(tapState));
+    }
+
+    function renderTapUI() {
+      const cp = document.getElementById('click-progress');
+      if (!cp) return;
+      cp.innerText = tapState.clicks;
+      document.getElementById('tap-power-lbl').innerText = tapState.power;
+      document.getElementById('energy-val').innerText = Math.floor(tapState.energy);
+      document.getElementById('energy-max').innerText = tapState.maxEnergy;
+      document.getElementById('energy-fill').style.width = Math.min(100, (tapState.energy / tapState.maxEnergy) * 100) + '%';
+
+      const powerCost = tapState.power * 15;
+      const energyCost = Math.floor(tapState.maxEnergy / 25);
+      const autoCost = (tapState.autoTap + 1) * 40;
+
+      document.getElementById('upg-list').innerHTML = `
+        <div class="upg-item">
+          <div><div style="font-weight:bold; font-size:14px;">👆 Сила клика (ур. ${tapState.power})</div><div style="font-size:11px; color:#94a3b8;">+${tapState.power} к прогрессу за тап</div></div>
+          <button style="background:#f59e0b;" onclick="buyUpgrade('power', ${powerCost})">${powerCost} 🪙</button>
+        </div>
+        <div class="upg-item">
+          <div><div style="font-weight:bold; font-size:14px;">🔋 Запас энергии (${tapState.maxEnergy})</div><div style="font-size:11px; color:#94a3b8;">+250 к макс. энергии</div></div>
+          <button style="background:#f59e0b;" onclick="buyUpgrade('energy', ${energyCost})">${energyCost} 🪙</button>
+        </div>
+        <div class="upg-item">
+          <div><div style="font-weight:bold; font-size:14px;">🤖 Авто-кликер (${tapState.autoTap}/сек)</div><div style="font-size:11px; color:#94a3b8;">+1 авто-клик каждую секунду</div></div>
+          <button style="background:#f59e0b;" onclick="buyUpgrade('auto', ${autoCost})">${autoCost} 🪙</button>
+        </div>
+      `;
+    }
+
+    async function rewardTokenFromTap(earnedTokens) {
+      if (!myUser || earnedTokens <= 0) return;
+      const me = await dbGet('users/' + myUser.id);
+      const cur = (me && me.tokens) || 0;
+      const nextBal = cur + earnedTokens;
+      await dbPatch('users/' + myUser.id, { tokens: nextBal });
+      document.getElementById('header-tokens').innerText = nextBal;
+    }
+
+    function addClicks(amount) {
+      tapState.clicks += amount;
+      if (tapState.clicks >= 100) {
+        const earned = Math.floor(tapState.clicks / 100);
+        tapState.clicks = tapState.clicks % 100;
+        rewardTokenFromTap(earned);
+      }
+      saveTapState();
+      renderTapUI();
+    }
+
+    function tapHamster(e) {
+      if (tapState.energy < tapState.power) return;
+      tapState.energy -= tapState.power;
+      addClicks(tapState.power);
+
+      if (e && e.clientX) {
+        const el = document.createElement('div');
+        el.className = 'float-tap';
+        el.innerText = '+' + tapState.power;
+        el.style.left = (e.clientX - 15) + 'px';
+        el.style.top = (e.clientY - 25) + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 700);
+      }
+    }
+
+    async function buyUpgrade(type, cost) {
+      const me = await dbGet('users/' + myUser.id);
+      const cur = (me && me.tokens) || 0;
+      if (cur < cost) return alert('Недостаточно жетонов! Накликай ещё.');
+      await dbPatch('users/' + myUser.id, { tokens: cur - cost });
+      document.getElementById('header-tokens').innerText = cur - cost;
+
+      if (type === 'power') tapState.power += 1;
+      if (type === 'energy') { tapState.maxEnergy += 250; tapState.energy = tapState.maxEnergy; }
+      if (type === 'auto') tapState.autoTap += 1;
+      saveTapState();
+      renderTapUI();
+    }
+
+    setInterval(() => {
+      if (tapState.energy < tapState.maxEnergy) {
+        tapState.energy = Math.min(tapState.maxEnergy, tapState.energy + 3);
+      }
+      if (tapState.autoTap > 0) addClicks(tapState.autoTap);
+      else { saveTapState(); renderTapUI(); }
+    }, 1000);
+    renderTapUI();
+      // === РЕДАКТИРОВАНИЕ КОМНАТ, КАНАЛОВ И КОНТАКТОВ ===
+    let customFriends = JSON.parse(localStorage.getItem('markgram_custom_friends')) || {};
+    let selectedRoomAva = '📢', selectedFriendAva = '😎', activeCommentPostKey = null;
+
+    function openRoomEditModal() {
+      if (!currentRoom) return;
+      document.getElementById('edit-room-name').value = currentRoom.name;
+      selectedRoomAva = currentRoom.avatar || (currentRoom.type === 'channel' ? '📢' : '👥');
+      document.getElementById('channel-comments-toggle-wrap').style.display = currentRoom.type === 'channel' ? 'block' : 'none';
+      document.getElementById('edit-room-comments').checked = currentRoom.allowComments !== false;
+
+      const grid = document.getElementById('room-ava-presets');
+      grid.innerHTML = '';
+      ['📢', '👥', '🔥', '🎮', '💎', '🚀', '👑', '⚡', '🦊', '🏆'].forEach(em => {
+        const d = document.createElement('div');
+        d.className = 'ava-opt' + (selectedRoomAva === em ? ' selected' : '');
+        d.innerText = em;
+        d.onclick = () => { selectedRoomAva = em; grid.querySelectorAll('.ava-opt').forEach(x => x.classList.remove('selected')); d.classList.add('selected'); };
+        grid.appendChild(d);
+      });
+      closeModal('room-manage-modal');
+      document.getElementById('room-edit-modal').classList.add('open');
+    }
+
+    function handleRoomGalleryAva(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = 72; c.height = 72;
+          c.getContext('2d').drawImage(img, 0, 0, 72, 72);
+          selectedRoomAva = c.toDataURL('image/jpeg', 0.7);
+          alert('Фото выбрано! Нажми «Сохранить».');
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    }
+
+    async function saveRoomEdit() {
+      if (!currentRoom || !isRoomStaff(currentRoom)) return;
+      const newName = document.getElementById('edit-room-name').value.trim();
+      if (!newName) return alert('Введи название!');
+      const allowComments = document.getElementById('edit-room-comments').checked;
+      await dbPatch('rooms/' + currentRoom.id, { name: newName, avatar: selectedRoomAva, allowComments });
+      await dbPush('room_chats/' + currentRoom.id, { system: true, text: `✏️ ${myUser.nick} обновил(а) настройки` });
+      currentRoom.name = newName; currentRoom.avatar = selectedRoomAva; currentRoom.allowComments = allowComments;
+      document.getElementById('room-header-title').innerText = `${selectedRoomAva.startsWith('data:') ? '🖼️' : selectedRoomAva} ${newName}`;
+      closeModal('room-edit-modal'); cacheHashes['room-chat'] = ''; syncAll();
+    }
+
+    function openFriendEditModal() {
+      if (!currentFriendId) return;
+      const f = allUsersCache[currentFriendId] || {};
+      const custom = customFriends[currentFriendId] || {};
+      document.getElementById('edit-friend-nick').value = custom.nick || f.nick || '';
+      selectedFriendAva = custom.avatar || f.avatar || '😎';
+      const grid = document.getElementById('friend-ava-presets');
+      grid.innerHTML = '';
+      AVA_LIST.forEach(em => {
+        const d = document.createElement('div');
+        d.className = 'ava-opt' + (selectedFriendAva === em ? ' selected' : '');
+        d.innerText = em;
+        d.onclick = () => { selectedFriendAva = em; grid.querySelectorAll('.ava-opt').forEach(x => x.classList.remove('selected')); d.classList.add('selected'); };
+        grid.appendChild(d);
+      });
+      document.getElementById('friend-edit-modal').classList.add('open');
+    }
+
+    function handleFriendGalleryAva(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = 72; c.height = 72;
+          c.getContext('2d').drawImage(img, 0, 0, 72, 72);
+          selectedFriendAva = c.toDataURL('image/jpeg', 0.7);
+          alert('Фото выбрано! Нажми «Сохранить».');
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    }
+
+    function saveFriendEdit() {
+      if (!currentFriendId) return;
+      const n = document.getElementById('edit-friend-nick').value.trim();
+      customFriends[currentFriendId] = { nick: n, avatar: selectedFriendAva };
+      localStorage.setItem('markgram_custom_friends', JSON.stringify(customFriends));
+      if (n) document.getElementById('dm-header-title').innerText = `${n} [${currentFriendId}]`;
+      closeModal('friend-edit-modal'); renderFriendsDirectory();
+    }
+
+    // === КОММЕНТАРИИ В КАНАЛАХ ===
+    const origRenderMessage = renderMessage;
+    renderMessage = function(box, dbPath, key, msg, chatKind, canDelAll, canPin) {
+      origRenderMessage(box, dbPath, key, msg, chatKind, canDelAll, canPin);
+      if (!msg.system && chatKind === 'room' && currentRoom && currentRoom.type === 'channel' && currentRoom.allowComments !== false) {
+        const lastRow = box.lastElementChild;
+        const msgBubble = lastRow && lastRow.querySelector('.msg');
+        if (msgBubble) {
+          const cnt = msg.comments ? Object.keys(msg.comments).length : 0;
+          const btn = document.createElement('div');
+          btn.className = 'post-comments-btn';
+          btn.innerHTML = `<span>💬 Комментарии (${cnt})</span><span>Открыть ›</span>`;
+          btn.onclick = (e) => { e.stopPropagation(); openPostComments(key, msg); };
+          msgBubble.appendChild(btn);
+        }
+      }
+    };
+
+    async function openPostComments(postKey, msg) {
+      activeCommentPostKey = postKey;
+      document.getElementById('comments-post-preview').innerText = `${msg.nick}: ${msg.text}`;
+      document.getElementById('comments-modal').classList.add('open');
+      await loadPostComments();
+    }
+
+    async function loadPostComments() {
+      if (!currentRoom || !activeCommentPostKey) return;
+      const data = await dbGet(`room_chats/${currentRoom.id}/${activeCommentPostKey}/comments`);
+      const list = document.getElementById('comments-list');
+      list.innerHTML = '';
+      if (!data) { list.innerHTML = '<div style="text-align:center; color:#64748b; font-size:12px; padding:16px;">Комментариев пока нет. Будь первым!</div>'; return; }
+      Object.values(data).forEach(c => {
+        const div = document.createElement('div');
+        div.style.cssText = 'background:#0f172a; padding:8px 10px; border-radius:10px; font-size:13px;';
+        div.innerHTML = `<div style="font-size:11px; color:#38bdf8; font-weight:bold;">${escapeHtml(c.nick)} [${c.senderId}]</div><div>${escapeHtml(c.text)}</div>`;
+        list.appendChild(div);
+      });
+      list.scrollTop = list.scrollHeight;
+    }
+
+    async function sendPostComment() {
+      const inp = document.getElementById('comment-input');
+      const txt = inp.value.trim();
+      if (!txt || !currentRoom || !activeCommentPostKey) return;
+      inp.value = '';
+      await dbPush(`room_chats/${currentRoom.id}/${activeCommentPostKey}/comments`, {
+        senderId: myUser.id, nick: myUser.nick, text: txt, time: Date.now()
+      });
+      await loadPostComments();
+      cacheHashes['room-chat'] = '';
+    }
+    // === ГОЛОСОВЫЕ ЗВОНКИ (WEBRTC + FIREBASE) ===
+    let pc = null, localStream = null, activeCallId = null, callTimerInt = null, callSec = 0, isMuted = false;
+
+    function createPeer() {
+      const stunUrl = ['stun:stun.l.', 'google.', 'com:19302'].join('');
+      return new RTCPeerConnection({ iceServers: [{ urls: stunUrl }] });
+    }
+
+    async function startCall() {
+      if (!currentFriendId) return;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        return alert('Разреши доступ к микрофону для звонка!');
+      }
+      const friend = allUsersCache[currentFriendId] || { nick: currentFriendId };
+      activeCallId = [myUser.id, currentFriendId].sort().join('_');
+      openCallUI(friend.nick, friend.avatar, '📞 Гудок...', false);
+
+      pc = createPeer();
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.ontrack = (ev) => { document.getElementById('remote-audio').srcObject = ev.streams[0]; };
+      pc.onicecandidate = (ev) => { if (ev.candidate) dbPush(`calls/${activeCallId}/callerIce`, ev.candidate.toJSON()); };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await dbSet(`calls/${activeCallId}`, { callerId: myUser.id, calleeId: currentFriendId, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp } });
+    }
+
+    async function acceptIncomingCall() {
+      if (!activeCallId) return;
+      const callData = await dbGet(`calls/${activeCallId}`);
+      if (!callData || !callData.offer) return endCall(false);
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        return alert('Нет доступа к микрофону!');
+      }
+      document.getElementById('btn-accept-call').style.display = 'none';
+      document.getElementById('call-status').innerText = '🔊 Идёт разговор';
+      startCallTimer();
+
+      pc = createPeer();
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.ontrack = (ev) => { document.getElementById('remote-audio').srcObject = ev.streams[0]; };
+      pc.onicecandidate = (ev) => { if (ev.candidate) dbPush(`calls/${activeCallId}/calleeIce`, ev.candidate.toJSON()); };
+
+      await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await dbPatch(`calls/${activeCallId}`, { status: 'connected', answer: { type: answer.type, sdp: answer.sdp } });
+
+      if (callData.callerIce) {
+        Object.values(callData.callerIce).forEach(c => pc.addIceCandidate(new RTCIceCandidate(c)));
+      }
+    }
+
+    function openCallUI(name, ava, statusTxt, isIncoming) {
+      document.getElementById('call-peer-name').innerText = name;
+      document.getElementById('call-status').innerText = statusTxt;
+      document.getElementById('call-ava').innerHTML = ava && ava.startsWith('data:') ? `<img src="${ava}">` : (ava || '😎');
+      document.getElementById('btn-accept-call').style.display = isIncoming ? 'inline-block' : 'none';
+      document.getElementById('call-timer').innerText = '00:00';
+      document.getElementById('call-screen').classList.add('open');
+    }
+
+    function startCallTimer() {
+      clearInterval(callTimerInt); callSec = 0;
+      callTimerInt = setInterval(() => {
+        callSec++;
+        const m = String(Math.floor(callSec / 60)).padStart(2, '0');
+        const s = String(callSec % 60).padStart(2, '0');
+        document.getElementById('call-timer').innerText = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function toggleMuteCall() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+      document.getElementById('btn-mute-call').innerText = isMuted ? '🔇 Выкл' : '🎙️ Вкл';
+    }
+
+    async function endCall(notifyDb) {
+      clearInterval(callTimerInt);
+      if (notifyDb && activeCallId) await dbDel(`calls/${activeCallId}`);
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      activeCallId = null;
+      document.getElementById('call-screen').classList.remove('open');
+    }
+
+    setInterval(async () => {
+      if (!myUser) return;
+      const calls = await dbGet('calls');
+      if (!calls) { if (activeCallId) endCall(false); return; }
+      for (const [cid, c] of Object.entries(calls)) {
+        if (c.calleeId === myUser.id && c.status === 'ringing' && !activeCallId) {
+          activeCallId = cid;
+          const caller = allUsersCache[c.callerId] || { nick: c.callerId };
+          openCallUI(caller.nick, caller.avatar, '📲 Входящий звонок...', true);
+        }
+        if (cid === activeCallId && c.callerId === myUser.id && c.status === 'connected' && pc && !pc.currentRemoteDescription && c.answer) {
+          await pc.setRemoteDescription(new RTCSessionDescription(c.answer));
+          document.getElementById('call-status').innerText = '🔊 Идёт разговор';
+          startCallTimer();
+          if (c.calleeIce) Object.values(c.calleeIce).forEach(ice => pc.addIceCandidate(new RTCIceCandidate(ice)));
+        }
+      }
+      if (activeCallId && !calls[activeCallId]) endCall(false);
+    }, 2000);
+
+</script>
 </body>
 </html>
