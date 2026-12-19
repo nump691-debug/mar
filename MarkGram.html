@@ -267,29 +267,7 @@
       </div>
       <div style="font-size:12px; color:#94a3b8; font-weight:bold;">✅ Галочка игроку (по ID):</div>
       <div style="display:flex; gap:6px;">
-        <div id="bot-manager-settings" style="background:#0f172a; padding:10px; border-radius:10px; border:1px solid #334155; display:flex; flex-direction:column; gap:6px; margin-top:4px;">
-          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:bold; color:#38bdf8; cursor:pointer;">
-            <input type="checkbox" id="bot-enabled" style="width:auto;" onchange="saveBotSettings()"> 🤖 Включить Чат-менеджера (Бота)
-          </label>
-          <div style="font-size:11px; color:#94a3b8;">Наказание за мат:</div>
-          <select id="bot-swear-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
-            <option value="censor">⭐ Только цензура (***)</option>
-            <option value="warn">⚠️ Цензура + предупреждение бота</option>
-            <option value="mute">🔇 Удалить + мут на 5 минут</option>
-          </select>
-          <div style="font-size:11px; color:#94a3b8;">Наказание за спам (частые сообщения):</div>
-          <select id="bot-spam-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
-            <option value="off">🟢 Выключено</option>
-            <option value="warn">⚠️ Предупреждение бота</option>
-            <option value="mute">🔇 Удалить + мут на 5 минут</option>
-          </select>
-          <div style="font-size:11px; color:#94a3b8;">Наказание за ссылки:</div>
-          <select id="bot-link-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
-            <option value="off">🟢 Разрешить ссылки</option>
-            <option value="del">🗑️ Удалять ссылки</option>
-            <option value="mute">🔇 Удалить + мут на 5 минут</option>
-          </select>
-        </div>
+        
         <input type="number" id="adm-user-id" placeholder="ID игрока...">
         <button onclick="adminToggleUserVerify(true)">Выдать</button>
         <button class="danger" onclick="adminToggleUserVerify(false)">Снять</button>
@@ -325,6 +303,29 @@
 
         <select id="room-pin-perm" onchange="updateRoomPinPerm()"><option value="all">👥 Все участники</option><option value="staff">🛡️ Только владелец и админы</option><option value="none">🚫 Запретить закреп всем</option></select>
         <div style="display:flex; gap:6px;"><input type="number" id="new-admin-id" placeholder="ID игрока для админки"><button onclick="addRoomAdmin()">+ Админ</button></div>
+        <div id="bot-manager-settings" style="background:#0f172a; padding:10px; border-radius:10px; border:1px solid #334155; display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:bold; color:#38bdf8; cursor:pointer;">
+            <input type="checkbox" id="bot-enabled" style="width:auto;" onchange="saveBotSettings()"> 🤖 Включить Чат-менеджера (Бота)
+          </label>
+          <div style="font-size:11px; color:#94a3b8;">Наказание за мат:</div>
+          <select id="bot-swear-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
+            <option value="censor">⭐ Только цензура (***)</option>
+            <option value="warn">⚠️ Цензура + предупреждение бота</option>
+            <option value="mute">🔇 Удалить + мут на 5 минут</option>
+          </select>
+          <div style="font-size:11px; color:#94a3b8;">Наказание за спам (частые сообщения):</div>
+          <select id="bot-spam-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
+            <option value="off">🟢 Выключено</option>
+            <option value="warn">⚠️ Предупреждение бота</option>
+            <option value="mute">🔇 Удалить + мут на 5 минут</option>
+          </select>
+          <div style="font-size:11px; color:#94a3b8;">Наказание за ссылки:</div>
+          <select id="bot-link-act" style="padding:7px; font-size:12px;" onchange="saveBotSettings()">
+            <option value="off">🟢 Разрешить ссылки</option>
+            <option value="del">🗑️ Удалять ссылки</option>
+            <option value="mute">🔇 Удалить + мут на 5 минут</option>
+          </select>
+        </div>
       </div>
       <div style="font-size:13px; font-weight:bold;">Руководство:</div>
       <div id="room-staff-list" style="display:flex; flex-direction:column; gap:6px; font-size:13px;"></div>
