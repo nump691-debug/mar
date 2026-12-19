@@ -81,6 +81,9 @@
     .post-comments-btn { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 12px; color: #38bdf8; font-weight: bold; display: flex; justify-content: space-between; }
     .call-screen { position: fixed; inset: 0; background: radial-gradient(circle at top, #1e293b, #0f172a); z-index: 110; display: none; flex-direction: column; align-items: center; justify-content: space-around; padding: 30px; text-align: center; }
     .call-screen.open { display: flex; }
+    #notif-toast { position: fixed; top: -120px; left: 10px; right: 10px; background: #1e293b; border: 1.5px solid #38bdf8; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 200; box-shadow: 0 10px 25px rgba(0,0,0,0.65); transition: top 0.3s ease; }
+    #notif-toast.show { top: 10px; }
+    .nav-badge { display: inline-block; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; margin-left: 3px; vertical-align: middle; }
 
 </style>
 </head>
@@ -102,6 +105,20 @@
     </div>
     <div class="balance-badge">🪙 <span id="header-tokens">0</span></div>
   </header>
+  <div id="notif-toast">
+    <div style="display:flex; align-items:center; gap:10px;" onclick="openFromToast()">
+      <div id="notif-ava" class="avatar-circle" style="width:36px; height:36px; font-size:18px;">💬</div>
+      <div style="flex:1; overflow:hidden;">
+        <div id="notif-title" style="font-weight:bold; font-size:13px; color:#38bdf8;">Сообщение</div>
+        <div id="notif-body" style="font-size:12px; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Текст</div>
+      </div>
+      <button class="secondary" style="padding:4px 8px; font-size:11px;" onclick="event.stopPropagation(); markToastRead()">✓ Прочитано</button>
+    </div>
+    <div id="notif-reply-row" style="display:flex; gap:6px;">
+      <input type="text" id="notif-quick-input" placeholder="Быстрый ответ..." style="padding:6px 10px; font-size:13px; border-radius:8px;">
+      <button style="padding:6px 12px; font-size:12px;" onclick="sendToastReply()">➤</button>
+    </div>
+  </div>
 
   <main>
     <section id="tab-global" class="tab-content active">
@@ -1265,6 +1282,190 @@
       }
       if (activeCallId && !calls[activeCallId]) endCall(false);
     }, 2000);
+    // === УВЕДОМЛЕНИЯ В ШТОРКЕ ANDROID + ИСТОРИЯ ЗВОНКОВ ===
+    let swReg = null;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+    }
+    if ('Notification' in window && Notification.permission === 'default') {
+      document.addEventListener('click', () => Notification.requestPermission(), { once: true });
+    }
+
+    let knownMsgKeys = JSON.parse(localStorage.getItem('markgram_known_keys')) || {};
+    let isFirstNotifCheck = true, activeToastData = null, toastTimer = null;
+    let ringtoneInt = null, callWasConnected = false, callIsOutgoing = false;
+
+    function playTone(f1, f2, dur) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f1, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(f2, ctx.currentTime + dur * 0.6);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function startRingtone() {
+      stopRingtone();
+      playTone(520, 780, 0.45);
+      ringtoneInt = setInterval(() => playTone(520, 780, 0.45), 1800);
+    }
+    function stopRingtone() { clearInterval(ringtoneInt); ringtoneInt = null; }
+
+    function showSmartNotif(title, body, ava, meta) {
+      playTone(660, 880, 0.25);
+      activeToastData = meta;
+
+      document.getElementById('notif-title').innerText = title;
+      document.getElementById('notif-body').innerText = body;
+      document.getElementById('notif-ava').innerHTML = ava && ava.startsWith('data:') ? `<img src="${ava}">` : (ava || '💬');
+      document.getElementById('notif-reply-row').style.display = meta.canReply ? 'flex' : 'none';
+      document.getElementById('notif-quick-input').value = '';
+      document.getElementById('notif-toast').classList.add('show');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        if (document.activeElement !== document.getElementById('notif-quick-input')) {
+          document.getElementById('notif-toast').classList.remove('show');
+        }
+      }, 6000);
+
+      // Системное уведомление в шторку Android с кнопками «Ответить» и «Прочитано»
+      if (swReg && 'Notification' in window && Notification.permission === 'granted') {
+        const actions = [{ action: 'read', title: '✓ Прочитано' }];
+        if (meta.canReply) actions.unshift({ action: 'reply', type: 'text', title: '💬 Ответить', placeholder: 'Написать ответ...' });
+        swReg.showNotification(title, {
+          body: body,
+          tag: meta.chatPath,
+          renotify: true,
+          actions: actions,
+          data: {
+            dbBase: DB_BASE,
+            chatPath: meta.chatPath,
+            msgPath: meta.chatPath + '/' + meta.msgKey,
+            myUser: myUser,
+            url: location.href
+          }
+        });
+      }
+    }
+
+    async function markToastRead() {
+      document.getElementById('notif-toast').classList.remove('show');
+      if (!activeToastData) return;
+      await dbSet(`${activeToastData.chatPath}/${activeToastData.msgKey}/readBy/${myUser.id}`, true);
+    }
+
+    async function sendToastReply() {
+      const inp = document.getElementById('notif-quick-input');
+      const txt = inp.value.trim();
+      if (!txt || !activeToastData) return;
+      await markToastRead();
+      await dbPush(activeToastData.chatPath, {
+        senderId: myUser.id, nick: myUser.nick, verified: !!myUser.verified,
+        avatar: myUser.avatar || '😎', text: txt, time: Date.now()
+      });
+    }
+
+    function openFromToast() {
+      document.getElementById('notif-toast').classList.remove('show');
+      if (!activeToastData) return;
+      switchTab(activeToastData.tab);
+      if (activeToastData.tab === 'dm') openDmById(activeToastData.targetId);
+      if (activeToastData.tab === 'rooms') enterRoom(activeToastData.targetId);
+    }
+
+    // Запись звонков в чат (Входящий / Исходящий / Пропущенный)
+    const origStartCall = startCall;
+    startCall = async function() { callWasConnected = false; callIsOutgoing = true; await origStartCall(); };
+
+    const origAcceptCall = acceptIncomingCall;
+    acceptIncomingCall = async function() { stopRingtone(); callWasConnected = true; await origAcceptCall(); };
+
+    const origOpenCallUI = openCallUI;
+    openCallUI = function(name, ava, statusTxt, isIncoming) {
+      origOpenCallUI(name, ava, statusTxt, isIncoming);
+      if (isIncoming) {
+        callWasConnected = false; callIsOutgoing = false;
+        startRingtone();
+        if (swReg && 'Notification' in window && Notification.permission === 'granted') {
+          swReg.showNotification('📲 Входящий звонок', { body: `${name} звонит тебе в MarkGram`, tag: 'call', renotify: true });
+        }
+      }
+    };
+
+    const origStartCallTimer = startCallTimer;
+    startCallTimer = function() { stopRingtone(); callWasConnected = true; origStartCallTimer(); };
+
+    const origEndCall = endCall;
+    endCall = async function(notifyDb) {
+      stopRingtone();
+      const finishedCallId = activeCallId;
+      const durText = document.getElementById('call-timer').innerText;
+      await origEndCall(notifyDb);
+      if (notifyDb && finishedCallId) {
+        const logText = callWasConnected
+          ? `📞 Голосовой звонок (${durText})`
+          : (callIsOutgoing ? `📵 Отменённый / пропущенный звонок от ${myUser.nick}` : `📵 Пропущенный входящий звонок`);
+        await dbPush('dm_chats/' + finishedCallId, { system: true, text: logText });
+        cacheHashes['dm-chat'] = '';
+        syncAll();
+      }
+    };
+
+    // Проверка новых сообщений и постов
+    setInterval(async () => {
+      if (!myUser) return;
+      let hasNewDm = false, hasNewRoom = false;
+
+      for (const fid of Object.keys(myFriends)) {
+        const dmId = [myUser.id, fid].sort().join('_');
+        const msgs = await dbGet('dm_chats/' + dmId);
+        if (!msgs) continue;
+        const entries = Object.entries(msgs);
+        const [lastKey, lastMsg] = entries[entries.length - 1];
+        if (!knownMsgKeys[dmId]) { knownMsgKeys[dmId] = lastKey; continue; }
+        if (knownMsgKeys[dmId] !== lastKey) {
+          knownMsgKeys[dmId] = lastKey;
+          if (!isFirstNotifCheck && !lastMsg.system && lastMsg.senderId !== myUser.id && (currentDmRoom !== dmId || document.hidden)) {
+            hasNewDm = true;
+            showSmartNotif(`💬 ${lastMsg.nick}`, lastMsg.text, lastMsg.avatar, {
+              tab: 'dm', targetId: fid, chatPath: 'dm_chats/' + dmId, msgKey: lastKey, canReply: true
+            });
+          }
+        }
+      }
+
+      for (const rid of Object.keys(myRooms)) {
+        const rMsgs = await dbGet('room_chats/' + rid);
+        if (!rMsgs) continue;
+        const entries = Object.entries(rMsgs);
+        const [lastKey, lastMsg] = entries[entries.length - 1];
+        if (!knownMsgKeys['r_' + rid]) { knownMsgKeys['r_' + rid] = lastKey; continue; }
+        if (knownMsgKeys['r_' + rid] !== lastKey) {
+          knownMsgKeys['r_' + rid] = lastKey;
+          const rObj = allRoomsCache[rid] || { name: 'Канал' };
+          const canWrite = rObj.type === 'group' || isRoomStaff(rObj);
+          if (!isFirstNotifCheck && !lastMsg.system && lastMsg.senderId !== myUser.id && (!currentRoom || currentRoom.id !== rid || document.hidden)) {
+            hasNewRoom = true;
+            showSmartNotif(`📢 ${rObj.name}`, `${lastMsg.nick}: ${lastMsg.text}`, rObj.avatar || lastMsg.avatar, {
+              tab: 'rooms', targetId: rid, chatPath: 'room_chats/' + rid, msgKey: lastKey, canReply: canWrite
+            });
+          }
+        }
+      }
+
+      isFirstNotifCheck = false;
+      localStorage.setItem('markgram_known_keys', JSON.stringify(knownMsgKeys));
+
+      const navDm = document.getElementById('nav-dm'), navRooms = document.getElementById('nav-rooms');
+      if (hasNewDm && !navDm.innerHTML.includes('nav-badge')) navDm.innerHTML += '<span class="nav-badge"></span>';
+      if (hasNewRoom && !navRooms.innerHTML.includes('nav-badge')) navRooms.innerHTML += '<span class="nav-badge"></span>';
+    }, 3000);
 
 </script>
 </body>
