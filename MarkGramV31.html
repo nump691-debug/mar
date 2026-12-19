@@ -1460,7 +1460,82 @@ function renderRoomsDirectory() {
     }
 
     setInterval(() => { if (myUser) syncAll(); }, 2500);
-  </script>
+  <script>
+  const MG_DB = ["ht", "tps://", "project-2565799238130178656-default-rtdb", ".europe-west1.firebasedatabase.app/markgram/"].join("");
+  const MG_CREATOR = "Маратик679911";
+  let mgMode = "reg";
+  let mgUser = null;
+
+  async function mgReq(path, method = "GET", body = null) {
+    const opts = { method };
+    if (body !== null) {
+      opts.headers = { "Content-Type": "application/json" };
+      opts.body = JSON.stringify(body);
+    }
+    const r = await fetch(MG_DB + path + ".json", opts);
+    return await r.json();
+  }
+
+  function setAuthMode(mode) {
+    mgMode = mode;
+    document.getElementById("auth-tab-reg").classList.toggle("active", mode === "reg");
+    document.getElementById("auth-tab-login").classList.toggle("active", mode === "login");
+    document.getElementById("auth-submit-btn").textContent =
+      mode === "reg" ? "Создать аккаунт (+100 🪙)" : "Войти в аккаунт";
+  }
+
+  async function submitAuth() {
+    try {
+      const val = document.getElementById("auth-nick").value.trim();
+      const pass = document.getElementById("auth-pass").value.trim();
+      if (!val || pass.length < 4) return alert("Введи ник/ID и пароль (от 4 символов)!");
+
+      const users = (await mgReq("users")) || {};
+      if (mgMode === "reg") {
+        const busy = Object.values(users).find(u => u && u.nick && u.nick.toLowerCase() === val.toLowerCase());
+        if (busy) return alert("Этот ник уже занят! Переключись на «Вход» сверху.");
+
+        let uid;
+        do { uid = String(Math.floor(10000 + Math.random() * 90000)); } while (users[uid]);
+        const isGold = val === MG_CREATOR;
+        const newUser = { id: uid, nick: val, pass: pass, ava: "😎", tokens: 100, badge: isGold ? "gold" : null };
+        await mgReq("users/" + uid, "PUT", newUser);
+        mgEnter(newUser);
+      } else {
+        const found = users[val] || Object.values(users).find(u => u && u.nick && u.nick.toLowerCase() === val.toLowerCase());
+        if (!found || found.pass !== pass) return alert("Неверный ID/ник или пароль!");
+        mgEnter(found);
+      }
+    } catch (e) {
+      alert("Ошибка сети: " + e.message);
+    }
+  }
+
+  function mgEnter(u) {
+    mgUser = u;
+    if (typeof myUser !== "undefined") myUser = u;
+    if (typeof me !== "undefined") me = u;
+    localStorage.setItem("markgram_user", JSON.stringify(u));
+    localStorage.setItem("mg3_uid", u.id);
+    localStorage.setItem("mg3_pass", u.pass);
+
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("header-nick").textContent = u.nick;
+    document.getElementById("header-id").textContent = u.id;
+    document.getElementById("header-tokens").textContent = u.tokens ?? 100;
+    if (typeof updateHeaderUI === "function") updateHeaderUI();
+    if (typeof syncAll === "function") syncAll();
+  }
+
+  window.addEventListener("load", async () => {
+    const uid = localStorage.getItem("mg3_uid");
+    const pass = localStorage.getItem("mg3_pass");
+    if (uid && pass) {
+      const u = await mgReq("users/" + uid);
+      if (u && u.pass === pass) mgEnter(u);
+    }
+  });
+</script>
 </body>
 </html>
 
