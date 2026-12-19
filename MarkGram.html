@@ -123,7 +123,12 @@
         <div class="top-bar" style="justify-content:space-between;">
           <button class="secondary" style="padding:6px 10px;" onclick="exitDmChat()">← Назад</button>
           <div style="text-align:center; overflow:hidden;"><div id="dm-header-title" style="font-weight:bold; font-size:14px;">Друг</div><div id="dm-typing-status" style="font-size:11px; color:#38bdf8; height:14px;"></div></div>
-          <button class="danger" style="padding:6px 10px; font-size:12px;" onclick="removeCurrentFriend()">Удалить</button>
+  <div style="display:flex; gap:4px;">
+  <button style="padding:6px 9px; background:#22c55e; color:#0f172a;" onclick="startCall()">📞</button>
+  <button class="secondary" style="padding:6px 9px;" onclick="openFriendEditModal()">✏️</button>
+  <button class="danger" style="padding:6px 9px; font-size:12px;" onclick="removeCurrentFriend()">✕</button>
+</div>
+
         </div>
         <div id="dm-pin-banner" class="pin-banner"><div id="dm-pin-text" class="pin-text">📌 Закреп</div><button class="secondary" style="padding:3px 7px; font-size:11px;" onclick="unpinCurrent('dm')">✕</button></div>
         <div id="dm-chat" class="chat-box"></div>
