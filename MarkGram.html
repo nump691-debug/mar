@@ -165,7 +165,38 @@
     .poll-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(168,85,247,0.45), rgba(236,72,153,0.45)); z-index: 0; transition: width 0.3s ease; }
     .poll-opt-row { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .chmob-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; vertical-align: middle; margin-left: 4px; filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); }
-
+/* === MARKGRAM v2.4: ПРУЖИНИСТЫЕ КНОПКИ, БЛИКИ И ОНЛАЙН-ИГРЫ === */
+    button {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.15s ease !important;
+      position: relative;
+      overflow: hidden;
+    }
+    button:active {
+      transform: scale(0.9) !important;
+      filter: brightness(1.25);
+      box-shadow: 0 0 22px rgba(232, 121, 249, 0.85) !important;
+    }
+    button::before {
+      content: "";
+      position: absolute;
+      top: -50%; left: -75%; width: 45%; height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: rotate(25deg);
+      animation: btnShine 4.2s infinite;
+      pointer-events: none;
+    }
+    @keyframes btnShine {
+      0%, 70% { left: -75%; }
+      100% { left: 150%; }
+    }
+    nav button::before { display: none; }
+    nav button:active { transform: scale(0.86) !important; }
+    @keyframes gifPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+    @keyframes gifSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes gifShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
+    .rps-lobby-card { background: rgba(30, 18, 56, 0.92); border: 1px solid rgba(192, 132, 252, 0.4); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .rps-moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+    .rps-move-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; font-size: 12px; border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -296,6 +327,23 @@
         <div class="upg-grid" id="upg-list"></div>
       </div>
     </section>
+    <section id="tab-rps" class="tab-content">
+      <div class="card" style="margin-bottom:6px;">
+        <h2 style="font-size:17px; color:#e879f9;">🎮 Камень, Ножницы, Бумага</h2>
+        <div style="display:flex; gap:6px;">
+          <select id="rps-mode" style="flex:1; padding:8px; font-size:13px;">
+            <option value="classic">🪨✂️📄 Классика (3 знака)</option>
+            <option value="lemonade">🍾✏️ Дворовая (5 знаков + Лимонад)</option>
+          </select>
+          <input type="number" id="rps-bet" placeholder="Ставка 🪙 (0)" min="0" style="width:115px; padding:8px; font-size:13px;">
+        </div>
+        <button onclick="createRpsRoom()">⚔️ Создать дуэль</button>
+        <div style="font-size:11px; color:#c4b5fd;">5 знаков: Бутылка топит Камень и Ножницы; Карандаш протыкает Бумагу и Бутылку; Камень и Ножницы ломают Карандаш.</div>
+      </div>
+      <div id="rps-active-arena" style="padding:0 12px;"></div>
+      <h3 style="padding:6px 14px; font-size:13px; color:#a78bfa;">Открытые дуэли игроков:</h3>
+      <div id="rps-rooms-list" class="room-list" style="padding-top:0;"></div>
+    </section>
 
   </main>
   <div id="sticker-drawer" class="sticker-drawer">
@@ -314,6 +362,8 @@
     <button id="nav-dm" onclick="switchTab('dm')">💬 Друг</button>
     <button id="nav-rooms" onclick="switchTab('rooms')">📢 Каналы</button>
     <button id="nav-game" onclick="switchTab('game')">🐹 Тап</button>
+            <button id="nav-rps" onclick="switchTab('rps')">🎮 Игры</button>
+
     <button id="nav-bank" onclick="switchTab('bank')">🪙 Банк</button>
   </nav>
 
@@ -2383,6 +2433,170 @@ setInterval(async () => {
   }
   if (activeCallId && !calls[activeCallId]) { addedIceKeys = {}; endCall(false); }
 }, 1500);
+// === MARKGRAM v2.4: НОВЫЕ АНИМИРОВАННЫЕ ГИФКИ И ОНЛАЙН-ДУЭЛИ КНБ (3 И 5 ЗНАКОВ) ===
+if (typeof AI_MEDIA !== 'undefined' && Array.isArray(AI_MEDIA.gif)) {
+  AI_MEDIA.gif.push(
+    { id: 'gif_boom', title: 'Неон-взрыв', svg: `<div style="font-size:38px; animation:gifPulse 0.8s infinite;">💥</div>` },
+    { id: 'gif_crown', title: 'Кибер-корона', svg: `<div style="font-size:38px; animation:gifShake 1.1s infinite;">👑</div>` },
+    { id: 'gif_hypno', title: 'Гипноз', svg: `<div style="font-size:38px; animation:gifSpin 2.2s linear infinite;">🌀</div>` },
+    { id: 'gif_skull', title: 'Глитч-череп', svg: `<div style="font-size:38px; animation:gifShake 0.6s infinite;">💀</div>` }
+  );
+}
+
+const RPS_SIGNS = {
+  rock:     { icon: '🪨', name: 'Камень',   beats: ['scissors', 'pencil'] },
+  scissors: { icon: '✂️', name: 'Ножницы',  beats: ['paper', 'pencil'] },
+  paper:    { icon: '📄', name: 'Бумага',   beats: ['rock', 'bottle'] },
+  pencil:   { icon: '✏️', name: 'Карандаш', beats: ['paper', 'bottle'] },
+  bottle:   { icon: '🍾', name: 'Лимонад',  beats: ['rock', 'scissors'] }
+};
+
+async function createRpsRoom() {
+  const mode = document.getElementById('rps-mode').value;
+  const bet = Math.max(0, parseInt(document.getElementById('rps-bet').value) || 0);
+  const me = await dbGet('users/' + myUser.id);
+  const bal = (me && me.tokens) || 0;
+  if (bet > bal) return alert('Недостаточно жетонов для такой ставки!');
+  if (bet > 0) {
+    await dbPatch('users/' + myUser.id, { tokens: bal - bet });
+    document.getElementById('header-tokens').innerText = bal - bet;
+  }
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  await dbSet('rps_games/' + code, {
+    id: code,
+    mode,
+    bet,
+    p1: { id: myUser.id, nick: myUser.nick, move: null },
+    p2: null,
+    status: 'waiting',
+    time: Date.now()
+  });
+  document.getElementById('rps-bet').value = '';
+  renderRpsTab();
+}
+
+async function joinRpsRoom(code) {
+  const g = await dbGet('rps_games/' + code);
+  if (!g || g.status !== 'waiting' || g.p2) return alert('Игра уже началась или удалена!');
+  const me = await dbGet('users/' + myUser.id);
+  const bal = (me && me.tokens) || 0;
+  if (g.bet > bal) return alert(`Для входа нужно ${g.bet} 🪙!`);
+  if (g.bet > 0) {
+    await dbPatch('users/' + myUser.id, { tokens: bal - g.bet });
+    document.getElementById('header-tokens').innerText = bal - g.bet;
+  }
+  await dbPatch('rps_games/' + code, {
+    p2: { id: myUser.id, nick: myUser.nick, move: null },
+    status: 'playing'
+  });
+  renderRpsTab();
+}
+
+async function makeRpsMove(code, moveKey) {
+  const g = await dbGet('rps_games/' + code);
+  if (!g || g.status !== 'playing') return;
+  const side = g.p1 && g.p1.id === myUser.id ? 'p1' : (g.p2 && g.p2.id === myUser.id ? 'p2' : null);
+  if (!side) return;
+  await dbSet(`rps_games/${code}/${side}/move`, moveKey);
+
+  const updated = await dbGet('rps_games/' + code);
+  if (updated.p1 && updated.p1.move && updated.p2 && updated.p2.move && updated.status === 'playing') {
+    const m1 = updated.p1.move;
+    const m2 = updated.p2.move;
+    let winnerId = 'draw';
+    let resText = '🤝 Ничья! Ставки возвращены.';
+    if (m1 !== m2) {
+      if (RPS_SIGNS[m1].beats.includes(m2)) {
+        winnerId = updated.p1.id;
+        resText = `🏆 Победил ${updated.p1.nick}!`;
+      } else {
+        winnerId = updated.p2.id;
+        resText = `🏆 Победил ${updated.p2.nick}!`;
+      }
+    }
+    await dbPatch('rps_games/' + code, { status: 'finished', winnerId, resText });
+    if (updated.bet > 0) {
+      if (winnerId === 'draw') {
+        for (const pid of [updated.p1.id, updated.p2.id]) {
+          const u = await dbGet('users/' + pid);
+          if (u) await dbPatch('users/' + pid, { tokens: (u.tokens || 0) + updated.bet });
+        }
+      } else {
+        const w = await dbGet('users/' + winnerId);
+        if (w) await dbPatch('users/' + winnerId, { tokens: (w.tokens || 0) + updated.bet * 2 });
+      }
+    }
+  }
+  renderRpsTab();
+}
+
+async function cancelOrCloseRps(code, refund) {
+  const g = await dbGet('rps_games/' + code);
+  if (g && refund && g.status === 'waiting' && g.bet > 0 && g.p1 && g.p1.id === myUser.id) {
+    const u = await dbGet('users/' + myUser.id);
+    if (u) await dbPatch('users/' + myUser.id, { tokens: (u.tokens || 0) + g.bet });
+  }
+  await dbDel('rps_games/' + code);
+  renderRpsTab();
+}
+
+async function renderRpsTab() {
+  const arena = document.getElementById('rps-active-arena');
+  const list = document.getElementById('rps-rooms-list');
+  if (!arena || !list || !myUser) return;
+
+  const games = (await dbGet('rps_games')) || {};
+  arena.innerHTML = '';
+  list.innerHTML = '';
+
+  Object.values(games).forEach(g => {
+    if (!g || !g.p1) return;
+    const isMine = g.p1.id === myUser.id || (g.p2 && g.p2.id === myUser.id);
+    const modeLabel = g.mode === 'lemonade' ? '🍾 5 знаков (+Лимонад)' : '🪨 3 знака (Классика)';
+    const betLabel = g.bet > 0 ? `🪙 Ставка: ${g.bet}` : '🆓 На интерес';
+
+    if (isMine) {
+      const card = document.createElement('div');
+      card.className = 'rps-lobby-card';
+      card.style.marginBottom = '10px';
+      const mySide = g.p1.id === myUser.id ? g.p1 : g.p2;
+      const oppSide = g.p1.id === myUser.id ? g.p2 : g.p1;
+
+      if (g.status === 'waiting') {
+        card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><b>Дуэль #${g.id} • ${modeLabel}</b><span style="color:#fbbf24; font-size:12px;">${betLabel}</span></div><div style="font-size:13px; color:#c4b5fd;">⏳ Ждём соперника...</div><button class="danger" style="padding:7px;" onclick="cancelOrCloseRps('${g.id}', true)">Отменить</button>`;
+      } else if (g.status === 'playing') {
+        const available = g.mode === 'lemonade' ? ['rock', 'scissors', 'paper', 'pencil', 'bottle'] : ['rock', 'scissors', 'paper'];
+        let movesHtml = '';
+        if (mySide.move) {
+          movesHtml = `<div style="font-size:13px; color:#38bdf8;">Ты выбрал: <b>${RPS_SIGNS[mySide.move].icon} ${RPS_SIGNS[mySide.move].name}</b>. Ждём ход ${escapeHtml(oppSide.nick)}...</div>`;
+        } else {
+          movesHtml = `<div class="rps-moves">` + available.map(k => `<button class="rps-move-btn" onclick="makeRpsMove('${g.id}','${k}')"><span style="font-size:24px;">${RPS_SIGNS[k].icon}</span><span>${RPS_SIGNS[k].name}</span></button>`).join('') + `</div>`;
+        }
+        card.innerHTML = `<div style="display:flex; justify-content:space-between;"><b>⚔️ Вы vs ${escapeHtml(oppSide.nick)}</b><span style="color:#fbbf24; font-size:12px;">${betLabel}</span></div><div style="font-size:11px; color:#a78bfa;">${modeLabel}</div>${movesHtml}`;
+      } else if (g.status === 'finished') {
+        const s1 = RPS_SIGNS[g.p1.move];
+        const s2 = RPS_SIGNS[g.p2.move];
+        card.innerHTML = `<div style="font-size:15px; font-weight:bold; color:#f472b6;">${escapeHtml(g.resText)}</div><div style="font-size:13px;">${escapeHtml(g.p1.nick)}: ${s1.icon} ${s1.name} — ${escapeHtml(g.p2.nick)}: ${s2.icon} ${s2.name}</div><button class="secondary" style="padding:7px;" onclick="cancelOrCloseRps('${g.id}', false)">Закрыть</button>`;
+      }
+      arena.appendChild(card);
+    } else if (g.status === 'waiting') {
+      const item = document.createElement('div');
+      item.className = 'room-item';
+      item.innerHTML = `<div><div style="font-weight:bold;">⚔️ ${escapeHtml(g.p1.nick)} <span style="font-size:11px; color:#c4b5fd;">(#${g.id})</span></div><div style="font-size:12px; color:#a78bfa;">${modeLabel} • ${betLabel}</div></div><button style="padding:7px 12px;" onclick="joinRpsRoom('${g.id}')">Принять</button>`;
+      list.appendChild(item);
+    }
+  });
+  if (!list.children.length) {
+    list.innerHTML = `<div style="text-align:center; color:#64748b; font-size:13px; padding:16px;">Пока нет открытых вызовов. Создай свой!</div>`;
+  }
+}
+
+const prevSyncAllV4 = syncAll;
+syncAll = async function() {
+  await prevSyncAllV4();
+  const rpsTab = document.getElementById('tab-rps');
+  if (rpsTab && rpsTab.classList.contains('active')) renderRpsTab();
+};
 
 </script>
 </body>
