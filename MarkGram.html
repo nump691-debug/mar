@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MarkGram v2.2</title>
+  <title>MarkGram v2.3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
@@ -90,12 +90,87 @@
     .status-dot-on { color: #22c55e; font-weight: bold; }
     .status-dot-off { color: #94a3b8; }
     .admin-row { background: #0f172a; padding: 8px 10px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+    /* === MARKGRAM v2.3: CYBER VIOLET НЕОН, БЛИКИ, ОПРОСЫ И СПЕЦ-ГАЛОЧКА === */
+    body {
+      background: radial-gradient(circle at 15% 10%, #241042 0%, #090612 55%, #160929 100%) !important;
+      color: #f5f3ff;
+    }
+    header, nav, .top-bar, .input-bar, .modal-box, .card, .room-item, #notif-toast, .sticker-drawer {
+      background: rgba(24, 16, 46, 0.88) !important;
+      backdrop-filter: blur(12px);
+      border-color: rgba(168, 85, 247, 0.35) !important;
+    }
+    header {
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 25px rgba(168, 85, 247, 0.25);
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -120%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent);
+      transform: skewX(-25deg);
+      animation: vkGlare 6s infinite;
+      pointer-events: none;
+    }
+    @keyframes vkGlare {
+      0%, 60% { left: -120%; }
+      100% { left: 180%; }
+    }
+    #login-screen h1, .user-id, .modal-box h3, .post-comments-btn {
+      color: #d8b4fe !important;
+      text-shadow: 0 0 12px rgba(168, 85, 247, 0.65);
+    }
+    .avatar-circle {
+      border-color: #c084fc !important;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.5);
+    }
+    button:not(.danger):not(.secondary):not(.coin-btn) {
+      background: linear-gradient(135deg, #9333ea, #ec4899) !important;
+      color: #fff !important;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+    button.secondary {
+      background: rgba(59, 36, 102, 0.75) !important;
+      border: 1px solid rgba(168, 85, 247, 0.35) !important;
+    }
+    nav button {
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #a78bfa !important;
+    }
+    nav button.active {
+      color: #f472b6 !important;
+      border-top: 2px solid #ec4899 !important;
+      text-shadow: 0 0 10px rgba(236, 72, 153, 0.7);
+    }
+    .msg {
+      background: rgba(30, 20, 56, 0.92) !important;
+      border: 1px solid rgba(168, 85, 247, 0.25);
+    }
+    .msg-row.mine .msg {
+      background: linear-gradient(135deg, #7e22ce, #db2777) !important;
+      box-shadow: 0 4px 16px rgba(147, 51, 234, 0.35);
+      border: 1px solid rgba(244, 114, 182, 0.4);
+    }
+    .pin-banner, .reply-preview, .reply-quote {
+      border-left-color: #ec4899 !important;
+    }
+    .poll-card { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 215px; }
+    .poll-opt { position: relative; background: rgba(15, 10, 30, 0.78); border: 1px solid rgba(192, 132, 252, 0.35); border-radius: 10px; padding: 8px 10px; cursor: pointer; overflow: hidden; font-size: 13px; }
+    .poll-opt.voted { border-color: #f472b6; box-shadow: 0 0 10px rgba(236, 72, 153, 0.35); }
+    .poll-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(168,85,247,0.45), rgba(236,72,153,0.45)); z-index: 0; transition: width 0.3s ease; }
+    .poll-opt-row { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .chmob-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; vertical-align: middle; margin-left: 4px; filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); }
 
 </style>
 </head>
 <body>
   <div id="login-screen">
-    <h1>MarkGram v2.2</h1>
+    <h1>MarkGram v2.3</h1>
     <p style="color:#94a3b8; margin-bottom:16px; text-align:center;">Введи ник, чтобы получить ID и 100 жетонов</p>
     <input type="text" id="nick-input" placeholder="Твой ник..." maxlength="24" style="max-width:300px; margin-bottom:14px;">
     <button id="login-btn">Войти</button>
@@ -131,6 +206,8 @@
       <div id="global-chat" class="chat-box"></div>
       <div id="reply-bar-global" class="reply-preview"><span id="reply-text-global">↩️ Ответ</span><button class="secondary" style="padding:2px 7px;" onclick="cancelReply()">✕</button></div>
       <div class="input-bar">
+        <button class="secondary" style="padding:9px 10px;" onclick="openPollModal('global')">📎</button>
+
         <button class="secondary" style="padding:9px 11px;" onclick="toggleStickerDrawer('global')">😊</button>
         <input type="text" id="global-input" placeholder="Сообщение в общий чат..." onkeypress="if(event.key==='Enter') sendMsg('global')">
         <button onclick="sendMsg('global')">➤</button>
@@ -158,6 +235,8 @@
         <div id="reply-bar-dm" class="reply-preview"><span id="reply-text-dm">↩️ Ответ</span><button class="secondary" style="padding:2px 7px;" onclick="cancelReply()">✕</button></div>
         <div class="input-bar">
           <button class="secondary" style="padding:9px 11px;" onclick="toggleStickerDrawer('dm')">😊</button>
+          <button class="secondary" style="padding:9px 10px;" onclick="openPollModal('dm')">📎</button>
+
           <input type="text" id="dm-input" placeholder="Личное сообщение..." oninput="notifyTyping()" onkeypress="if(event.key==='Enter') sendMsg('dm')">
           <button onclick="sendMsg('dm')">➤</button>
         </div>
@@ -181,6 +260,8 @@
           <button class="secondary" style="padding:9px 11px;" onclick="toggleStickerDrawer('room')">😊</button>
           <input type="text" id="room-input" placeholder="Написать..." onkeypress="if(event.key==='Enter') sendMsg('room')">
           <button onclick="sendMsg('room')">➤</button>
+          <button class="secondary" style="padding:9px 10px;" onclick="openPollModal('room')">📎</button>
+
         </div>
       </div>
     </section>
@@ -274,6 +355,19 @@
       </div>
       <div style="font-size:12px; color:#94a3b8; font-weight:bold;">📢 Управление каналами и чатами:</div>
       <div id="adm-rooms-list" style="max-height:140px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+      <div style="font-size:12px; color:#f472b6; font-weight:bold;">🎬 Спец-галочка «ЧМОБ FILMS» (Игроку или Каналу):</div>
+<div style="display:flex; gap:6px;">
+  <input type="number" id="adm-chmob-id" placeholder="ID друга или канала...">
+  <button onclick="adminSetChmobVerify(true)">Выдать</button>
+  <button class="danger" onclick="adminSetChmobVerify(false)">Снять</button>
+</div>
+<div style="font-size:12px; color:#fbbf24; font-weight:bold;">🪙 Выдать жетоны (себе или игроку):</div>
+<div style="display:flex; gap:6px;">
+  <input type="number" id="adm-tok-id" placeholder="ID (пусто = себе)" style="flex:1;">
+  <input type="number" id="adm-tok-amt" placeholder="Сумма" style="width:90px;">
+  <button onclick="adminGiveTokens()">+🪙</button>
+</div>
+
       <div style="font-size:12px; color:#94a3b8; font-weight:bold;">🟢 Пользователи и онлайн:</div>
       <div id="adm-users-list" style="max-height:160px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
     </div>
@@ -383,6 +477,28 @@
       <div style="display:flex; gap:6px;">
         <input type="text" id="comment-input" placeholder="Написать комментарий..." onkeypress="if(event.key==='Enter') sendPostComment()">
         <button onclick="sendPostComment()">➤</button>
+        <div id="poll-create-modal" class="modal">
+  <div class="modal-box">
+    <h3 style="color:#d8b4fe;">📊 Создать голосование</h3>
+    <input type="text" id="poll-question" placeholder="Вопрос (например: Что вы хотите сделать?)">
+    <div id="poll-options-inputs" style="display:flex; flex-direction:column; gap:6px;">
+      <input type="text" class="poll-opt-inp" placeholder="Вариант 1">
+      <input type="text" class="poll-opt-inp" placeholder="Вариант 2">
+    </div>
+    <button class="secondary" style="font-size:12px; padding:7px;" onclick="addPollOptionInput()">+ Добавить вариант</button>
+    <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#e2e8f0; cursor:pointer;">
+      <input type="checkbox" id="poll-multi" style="width:auto;"> Можно выбрать несколько вариантов
+    </label>
+    <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#e2e8f0; cursor:pointer;">
+      <input type="checkbox" id="poll-revote" checked style="width:auto;"> Разрешить переголосовать
+    </label>
+    <div style="display:flex; gap:8px;">
+      <button style="flex:1;" onclick="sendPoll()">Отправить</button>
+      <button class="secondary" onclick="closeModal('poll-create-modal')">Отмена</button>
+    </div>
+  </div>
+</div>
+
       </div>
     </div>
   </div>
@@ -1877,6 +1993,392 @@
       if (presetText === null) inputEl.value = '';
       await baseSendMsg(type, safeText, mediaId);
     };
+const CHMOB_TICK = `<span class="chmob-badge" title="ЧМОБ FILMS"><svg viewBox="0 0 100 100" width="22" height="22"><defs><linearGradient id="cmG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#020617"/><stop offset="50%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="url(#cmG)" stroke="#38bdf8" stroke-width="4"/><text x="50" y="33" text-anchor="middle" fill="#ffffff" font-family="serif" font-weight="900" font-style="italic" font-size="22" letter-spacing="1">ЧМОБ</text><path d="M31 53 L45 66 L70 40" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="86" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="19" letter-spacing="2">FILMS</text></svg></span>`;
+
+function getUserBadgeHtml(u) {
+  if (!u) return '';
+  if (u.chmobVerified) return CHMOB_TICK;
+  return u.verified ? VK_TICK : '';
+}
+
+async function adminGiveTokens() {
+  const rawId = document.getElementById('adm-tok-id').value.trim();
+  const targetId = rawId || myUser.id;
+  const amt = parseInt(document.getElementById('adm-tok-amt').value);
+  if (isNaN(amt) || amt === 0) return alert('Введи количество жетонов!');
+  const u = await dbGet('users/' + targetId);
+  if (!u) return alert('Игрок с таким ID не найден!');
+  const newBal = Math.max(0, (u.tokens || 0) + amt);
+  await dbPatch('users/' + targetId, { tokens: newBal });
+  if (targetId === myUser.id) {
+    myUser.tokens = newBal;
+    document.getElementById('header-tokens').innerText = newBal;
+  }
+  document.getElementById('adm-tok-amt').value = '';
+  alert(`Баланс игрока ${u.nick} (${targetId}) обновлён: ${newBal} 🪙`);
+}
+
+async function adminSetChmobVerify(state) {
+  const id = document.getElementById('adm-chmob-id').value.trim();
+  if (!id) return alert('Введи ID друга или канала!');
+  const u = await dbGet('users/' + id);
+  if (u) {
+    await dbPatch('users/' + id, { chmobVerified: state, verified: state ? true : u.verified });
+    alert(state ? `Эксклюзивная галочка ЧМОБ FILMS выдана игроку ${u.nick}!` : `Спец-галочка снята с игрока ${u.nick}`);
+    openAdminModal();
+    return;
+  }
+  const r = await dbGet('rooms/' + id);
+  if (r) {
+    await dbPatch('rooms/' + id, { chmobVerified: state, verified: state ? true : r.verified });
+    alert(state ? `Эксклюзивная галочка ЧМОБ FILMS выдана каналу «${r.name}»!` : `Спец-галочка снята с канала «${r.name}»`);
+    openAdminModal();
+    return;
+  }
+  alert('Ни игрок, ни канал/группа с таким ID не найдены!');
+}
+
+const prevRenderHeader = renderHeader;
+renderHeader = function() {
+  prevRenderHeader();
+  const meFull = allUsersCache[myUser.id] || myUser;
+  document.getElementById('header-nick').innerHTML = escapeHtml(myUser.nick) + getUserBadgeHtml(meFull);
+};
+
+const prevRenderFriendsDir = renderFriendsDirectory;
+renderFriendsDirectory = function() {
+  prevRenderFriendsDir();
+  document.querySelectorAll('#friends-directory .room-item').forEach((item, idx) => {
+    const fids = Object.keys(myFriends).filter(id => allUsersCache[id]);
+    const f = allUsersCache[fids[idx]];
+    if (f && f.chmobVerified) {
+      const oldVk = item.querySelector('.vk-badge');
+      if (oldVk) oldVk.outerHTML = CHMOB_TICK;
+      else {
+        const nameDiv = item.querySelector('div > div > div:first-child');
+        if (nameDiv) nameDiv.innerHTML += CHMOB_TICK;
+      }
+    }
+  });
+};
+
+const prevBuildRoomCardV3 = buildRoomCard;
+buildRoomCard = function(room, isJoined) {
+  const card = prevBuildRoomCardV3(room, isJoined);
+  if (room.chmobVerified) {
+    const oldVk = card.querySelector('.vk-badge');
+    if (oldVk) oldVk.outerHTML = CHMOB_TICK;
+    else {
+      const titleDiv = card.querySelector('div > div:first-child');
+      if (titleDiv) titleDiv.innerHTML += CHMOB_TICK;
+    }
+  }
+  return card;
+};
+let pollTargetChat = 'global';
+
+function openPollModal(chatType) {
+  if (chatType === 'dm' && !currentDmRoom) return;
+  if (chatType === 'room') {
+    if (!currentRoom) return;
+    if (currentRoom.type === 'channel' && !isRoomStaff(currentRoom)) return alert('В канале опросы создают только админы!');
+  }
+  pollTargetChat = chatType;
+  document.getElementById('poll-question').value = '';
+  document.getElementById('poll-options-inputs').innerHTML = `
+    <input type="text" class="poll-opt-inp" placeholder="Вариант 1">
+    <input type="text" class="poll-opt-inp" placeholder="Вариант 2">
+  `;
+  document.getElementById('poll-multi').checked = false;
+  document.getElementById('poll-revote').checked = true;
+  document.getElementById('poll-create-modal').classList.add('open');
+}
+
+function addPollOptionInput() {
+  const wrap = document.getElementById('poll-options-inputs');
+  if (wrap.children.length >= 8) return alert('Максимум 8 вариантов!');
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'poll-opt-inp';
+  inp.placeholder = `Вариант ${wrap.children.length + 1}`;
+  wrap.appendChild(inp);
+}
+
+async function sendPoll() {
+  const q = document.getElementById('poll-question').value.trim();
+  const opts = Array.from(document.querySelectorAll('.poll-opt-inp')).map(i => i.value.trim()).filter(Boolean);
+  if (!q) return alert('Введи вопрос для голосования!');
+  if (opts.length < 2) return alert('Добавь минимум 2 варианта ответа!');
+
+  const multi = document.getElementById('poll-multi').checked;
+  const revote = document.getElementById('poll-revote').checked;
+  const dbPath = pollTargetChat === 'global' ? 'global_chat' : (pollTargetChat === 'dm' ? 'dm_chats/' + currentDmRoom : 'room_chats/' + currentRoom.id);
+
+  const meFull = allUsersCache[myUser.id] || myUser;
+  await dbPush(dbPath, {
+    senderId: myUser.id,
+    nick: myUser.nick,
+    verified: !!meFull.verified,
+    chmobVerified: !!meFull.chmobVerified,
+    avatar: myUser.avatar || '😎',
+    text: '📊 Опрос: ' + q,
+    time: Date.now(),
+    poll: { question: q, options: opts, multi, revote, votes: {} }
+  });
+  closeModal('poll-create-modal');
+  if (pollTargetChat === 'dm' && currentFriendId) await dbSet(`user_friends/${currentFriendId}/${myUser.id}`, true);
+  syncAll();
+}
+
+async function castPollVote(dbPath, msgKey, optIdx) {
+  const msg = await dbGet(`${dbPath}/${msgKey}`);
+  if (!msg || !msg.poll) return;
+  const poll = msg.poll;
+  const votes = poll.votes || {};
+
+  let hasAnyVote = false;
+  Object.keys(votes).forEach(k => { if (votes[k] && votes[k][myUser.id]) hasAnyVote = true; });
+  if (!poll.revote && hasAnyVote) return alert('В этом опросе нельзя переголосовать!');
+
+  const alreadyThis = !!(votes[optIdx] && votes[optIdx][myUser.id]);
+  if (!poll.multi) {
+    for (const k of Object.keys(votes)) {
+      if (votes[k] && votes[k][myUser.id]) await dbDel(`${dbPath}/${msgKey}/poll/votes/${k}/${myUser.id}`);
+    }
+    if (!alreadyThis) await dbSet(`${dbPath}/${msgKey}/poll/votes/${optIdx}/${myUser.id}`, true);
+  } else {
+    if (alreadyThis) await dbDel(`${dbPath}/${msgKey}/poll/votes/${optIdx}/${myUser.id}`);
+    else await dbSet(`${dbPath}/${msgKey}/poll/votes/${optIdx}/${myUser.id}`, true);
+  }
+  cacheHashes['global-chat'] = ''; cacheHashes['dm-chat'] = ''; cacheHashes['room-chat'] = '';
+  syncAll();
+}
+
+const prevRenderMsgV3 = renderMessage;
+renderMessage = function(box, dbPath, key, msg, chatKind, canDelAll, canPin) {
+  prevRenderMsgV3(box, dbPath, key, msg, chatKind, canDelAll, canPin);
+  if (msg.system) return;
+  const lastRow = box.lastElementChild;
+  if (!lastRow) return;
+
+  const senderObj = allUsersCache[msg.senderId];
+  if (msg.chmobVerified || (senderObj && senderObj.chmobVerified)) {
+    const meta = lastRow.querySelector('.msg-meta');
+    if (meta) {
+      const oldVk = meta.querySelector('.vk-badge');
+      if (oldVk) oldVk.outerHTML = CHMOB_TICK;
+      else if (!meta.querySelector('.chmob-badge')) meta.insertAdjacentHTML('beforeend', CHMOB_TICK);
+    }
+  }
+
+  if (msg.poll) {
+    const bubble = lastRow.querySelector('.msg');
+    if (!bubble) return;
+    const p = msg.poll;
+    const votes = p.votes || {};
+    let totalVotes = 0;
+    p.options.forEach((_, idx) => { totalVotes += votes[idx] ? Object.keys(votes[idx]).length : 0; });
+
+    const card = document.createElement('div');
+    card.className = 'poll-card';
+    card.onclick = (e) => e.stopPropagation();
+
+    const sub = document.createElement('div');
+    sub.style.cssText = 'font-size:11px; color:#d8b4fe; opacity:0.9;';
+    sub.innerText = `${p.multi ? 'Несколько вариантов' : 'Один вариант'} • ${p.revote ? 'можно переголосовать' : 'без переголосования'}`;
+    card.appendChild(sub);
+
+    p.options.forEach((optText, idx) => {
+      const cnt = votes[idx] ? Object.keys(votes[idx]).length : 0;
+      const pct = totalVotes > 0 ? Math.round((cnt / totalVotes) * 100) : 0;
+      const isVoted = !!(votes[idx] && votes[idx][myUser.id]);
+
+      const optEl = document.createElement('div');
+      optEl.className = 'poll-opt' + (isVoted ? ' voted' : '');
+      optEl.innerHTML = `<div class="poll-fill" style="width:${pct}%;"></div><div class="poll-opt-row"><span>${isVoted ? '✅ ' : ''}${escapeHtml(optText)}</span><b>${pct}% (${cnt})</b></div>`;
+      optEl.onclick = () => castPollVote(dbPath, key, idx);
+      card.appendChild(optEl);
+    });
+
+    const footer = document.createElement('div');
+    footer.style.cssText = 'font-size:11px; opacity:0.75; text-align:right;';
+    footer.innerText = `Всего голосов: ${totalVotes}`;
+    card.appendChild(footer);
+    bubble.appendChild(card);
+  }
+};
+const prevEnterRoomV3 = enterRoom;
+enterRoom = async function(code) {
+  await prevEnterRoomV3(code);
+  if (!currentRoom) return;
+  await dbSet(`rooms/${currentRoom.id}/subscribers/${myUser.id}`, true);
+  updateRoomHeaderUI();
+};
+
+const prevLeaveRoomV3 = leaveCurrentRoom;
+leaveCurrentRoom = async function() {
+  if (currentRoom) await dbDel(`rooms/${currentRoom.id}/subscribers/${myUser.id}`);
+  await prevLeaveRoomV3();
+};
+
+function updateRoomHeaderUI() {
+  if (!currentRoom) return;
+  const r = allRoomsCache[currentRoom.id] || currentRoom;
+  const titleEl = document.getElementById('room-header-title');
+  if (!titleEl) return;
+
+  const subsObj = r.subscribers || {};
+  const uniqueIds = new Set([r.ownerId, ...Object.keys(r.admins || {}), ...Object.keys(subsObj)]);
+  const count = uniqueIds.size;
+  const label = r.type === 'channel' ? 'подписчиков' : 'участников';
+  const defaultIcon = r.type === 'channel' ? '📢' : '👥';
+  const avaHtml = r.avatar && r.avatar.startsWith('data:image') ? `<img src="${r.avatar}">` : (r.avatar || defaultIcon);
+  const badgeHtml = r.chmobVerified ? CHMOB_TICK : (r.verified ? VK_TICK : '');
+
+  titleEl.style.cssText = 'display:flex; align-items:center; gap:8px; text-align:left;';
+  titleEl.innerHTML = `<div class="avatar-circle" style="width:32px; height:32px; font-size:16px;">${avaHtml}</div><div style="line-height:1.15;"><div style="font-weight:bold; font-size:14px;">${escapeHtml(r.name)}${badgeHtml}</div><div style="font-size:11px; color:#d8b4fe; font-weight:normal;">${count} ${label}</div></div>`;
+}
+
+const prevSyncAllV3 = syncAll;
+syncAll = async function() {
+  await prevSyncAllV3();
+  if (currentRoom) updateRoomHeaderUI();
+};
+
+if ('Notification' in window && Notification.permission === 'default') {
+  document.addEventListener('click', () => Notification.requestPermission().catch(() => {}), { once: true });
+}
+
+const prevShowSmartNotif = showSmartNotif;
+showSmartNotif = function(title, body, ava, meta) {
+  prevShowSmartNotif(title, body, ava, meta);
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+  if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+    try {
+      const n = new Notification(title, { body, tag: meta.chatPath, renotify: true });
+      n.onclick = () => { window.focus(); openFromToast(); n.close(); };
+    } catch (e) {}
+  }
+};
+
+let remoteDescSet = false;
+function createPeerFixed() {
+  remoteDescSet = false;
+  return new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:https://google.com' },
+      { urls: 'stun:https://google.com' }
+    ]
+  });
+}
+
+startCall = async function() {
+  if (!currentFriendId) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('Звонки работают только по HTTPS!');
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    return alert('Разреши доступ к микрофону в настройках браузера!');
+  }
+  const friend = allUsersCache[currentFriendId] || { nick: currentFriendId };
+  activeCallId = [myUser.id, currentFriendId].sort().join('_');
+  callWasConnected = false;
+  callIsOutgoing = true;
+
+  await dbDel(`calls/${activeCallId}`);
+  openCallUI(friend.nick, friend.avatar, '📡 Вызов...', false);
+  startRingtone();
+
+  pc = createPeerFixed();
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = (ev) => {
+    const audioEl = document.getElementById('remote-audio');
+    if (audioEl && ev.streams[0]) { audioEl.srcObject = ev.streams[0]; audioEl.play().catch(() => {}); }
+  };
+  pc.onicecandidate = (ev) => {
+    if (ev.candidate && activeCallId) dbPush(`calls/${activeCallId}/callerIce`, ev.candidate.toJSON());
+  };
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await dbSet(`calls/${activeCallId}`, {
+    callerId: myUser.id, calleeId: currentFriendId, status: 'ringing',
+    offer: { type: offer.type, sdp: offer.sdp }, time: Date.now()
+  });
+};
+
+acceptIncomingCall = async function() {
+  if (!activeCallId) return;
+  stopRingtone();
+  const callData = await dbGet(`calls/${activeCallId}`);
+  if (!callData || !callData.offer) return endCall(false);
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    return alert('Нет доступа к микрофону!');
+  }
+
+  document.getElementById('btn-accept-call').style.display = 'none';
+  document.getElementById('call-status').innerText = '🔊 Идёт разговор';
+  callWasConnected = true;
+  startCallTimer();
+
+  pc = createPeerFixed();
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = (ev) => {
+    const audioEl = document.getElementById('remote-audio');
+    if (audioEl && ev.streams[0]) { audioEl.srcObject = ev.streams[0]; audioEl.play().catch(() => {}); }
+  };
+  pc.onicecandidate = (ev) => {
+    if (ev.candidate && activeCallId) dbPush(`calls/${activeCallId}/calleeIce`, ev.candidate.toJSON());
+  };
+
+  await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+  remoteDescSet = true;
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await dbPatch(`calls/${activeCallId}`, { status: 'connected', answer: { type: answer.type, sdp: answer.sdp } });
+
+  if (callData.callerIce) {
+    for (const c of Object.values(callData.callerIce)) await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+  }
+};
+
+let addedIceKeys = {};
+setInterval(async () => {
+  if (!myUser) return;
+  const calls = await dbGet('calls');
+  if (!calls) { if (activeCallId) { addedIceKeys = {}; endCall(false); } return; }
+  for (const [cid, c] of Object.entries(calls)) {
+    if (c.time && Date.now() - c.time > 120000 && c.status === 'ringing') { await dbDel(`calls/${cid}`); continue; }
+    if (c.calleeId === myUser.id && c.status === 'ringing' && !activeCallId) {
+      activeCallId = cid; addedIceKeys = {};
+      const caller = allUsersCache[c.callerId] || { nick: c.callerId };
+      openCallUI(caller.nick, caller.avatar, '📞 Входящий звонок...', true);
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+    }
+    if (cid === activeCallId && c.callerId === myUser.id && c.status === 'connected' && pc) {
+      if (!remoteDescSet && c.answer) {
+        stopRingtone(); callWasConnected = true;
+        await pc.setRemoteDescription(new RTCSessionDescription(c.answer));
+        remoteDescSet = true;
+        document.getElementById('call-status').innerText = '🔊 Идёт разговор';
+        startCallTimer();
+      }
+      if (remoteDescSet && c.calleeIce) {
+        for (const [k, ice] of Object.entries(c.calleeIce)) {
+          if (!addedIceKeys[k]) { addedIceKeys[k] = true; await pc.addIceCandidate(new RTCIceCandidate(ice)).catch(() => {}); }
+        }
+      }
+    }
+    if (cid === activeCallId && c.calleeId === myUser.id && remoteDescSet && c.callerIce) {
+      for (const [k, ice] of Object.entries(c.callerIce)) {
+        if (!addedIceKeys[k]) { addedIceKeys[k] = true; await pc.addIceCandidate(new RTCIceCandidate(ice)).catch(() => {}); }
+      }
+    }
+  }
+  if (activeCallId && !calls[activeCallId]) { addedIceKeys = {}; endCall(false); }
+}, 1500);
 
 </script>
 </body>
