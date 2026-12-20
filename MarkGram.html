@@ -477,7 +477,27 @@
       <div style="display:flex; gap:6px;">
         <input type="text" id="comment-input" placeholder="Написать комментарий..." onkeypress="if(event.key==='Enter') sendPostComment()">
         <button onclick="sendPostComment()">➤</button>
-        <div id="poll-create-modal" class="modal">
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран голосового звонка -->
+  <div id="call-screen" class="call-screen">
+    <div>
+      <div id="call-status" style="color:#38bdf8; font-weight:bold; font-size:15px; margin-bottom:14px;">📞 Вызов...</div>
+      <div id="call-ava" class="avatar-circle" style="width:90px; height:90px; font-size:44px; margin:0 auto 12px;">😎</div>
+      <div id="call-peer-name" style="font-size:22px; font-weight:bold;">Собеседник</div>
+      <div id="call-timer" style="color:#94a3b8; font-size:14px; margin-top:6px;">00:00</div>
+    </div>
+    <audio id="remote-audio" autoplay></audio>
+    <div style="display:flex; gap:18px;">
+      <button id="btn-accept-call" style="display:none; background:#22c55e; color:#0f172a; padding:14px 24px; border-radius:30px; font-size:16px;" onclick="acceptIncomingCall()">📞 Ответить</button>
+      <button id="btn-mute-call" class="secondary" style="padding:14px 20px; border-radius:30px; font-size:16px;" onclick="toggleMuteCall()">🎙️ Вкл</button>
+      <button class="danger" style="padding:14px 24px; border-radius:30px; font-size:16px;" onclick="endCall(true)">📵 Сбросить</button>
+    </div>
+  </div>
+<div id="poll-create-modal" class="modal">
   <div class="modal-box">
     <h3 style="color:#d8b4fe;">📊 Создать голосование</h3>
     <input type="text" id="poll-question" placeholder="Вопрос (например: Что вы хотите сделать?)">
@@ -499,27 +519,11 @@
   </div>
 </div>
 
-      </div>
-    </div>
-  </div>
-
-  <!-- Экран голосового звонка -->
-  <div id="call-screen" class="call-screen">
-    <div>
-      <div id="call-status" style="color:#38bdf8; font-weight:bold; font-size:15px; margin-bottom:14px;">📞 Вызов...</div>
-      <div id="call-ava" class="avatar-circle" style="width:90px; height:90px; font-size:44px; margin:0 auto 12px;">😎</div>
-      <div id="call-peer-name" style="font-size:22px; font-weight:bold;">Собеседник</div>
-      <div id="call-timer" style="color:#94a3b8; font-size:14px; margin-top:6px;">00:00</div>
-    </div>
-    <audio id="remote-audio" autoplay></audio>
-    <div style="display:flex; gap:18px;">
-      <button id="btn-accept-call" style="display:none; background:#22c55e; color:#0f172a; padding:14px 24px; border-radius:30px; font-size:16px;" onclick="acceptIncomingCall()">📞 Ответить</button>
-      <button id="btn-mute-call" class="secondary" style="padding:14px 20px; border-radius:30px; font-size:16px;" onclick="toggleMuteCall()">🎙️ Вкл</button>
-      <button class="danger" style="padding:14px 24px; border-radius:30px; font-size:16px;" onclick="endCall(true)">📵 Сбросить</button>
-    </div>
-  </div>
-
     <script>
+      window.onerror = function(msg, url, line) {
+  alert('Ошибка в строке ' + line + ': ' + msg);
+};
+
     const SECRET_NICK = "Маратик679911";
     const DB_BASE = ["ht", "tps://", "project-2565799238130178656-default-rtdb", ".europe-west1.firebasedatabase.app/markgram/"].join("");
     const AVA_LIST = ["😎", "🦊", "🐱", "🐶", "🦁", "🐸", "🤖", "👾", "🔥", "👑"];
