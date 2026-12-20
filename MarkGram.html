@@ -2597,23 +2597,7 @@ syncAll = async function() {
   const rpsTab = document.getElementById('tab-rps');
   if (rpsTab && rpsTab.classList.contains('active')) renderRpsTab();
 };
-// === ЗАЩИТА ИСТОРИИ ЧАТА: ПОКАЗЫВАТЬ ВСЕ СООБЩЕНИЯ БЕЗ ОБРЕЗКИ ===
-const origSlice = Array.prototype.slice;
-// Увеличиваем лимит отображаемых сообщений с 50 до 5000, чтобы старая история не пряталась
-if (typeof renderChatMessages === 'function') {
-  const oldRenderChat = renderChatMessages;
-  renderChatMessages = function(box, dbPath, data, ...rest) {
-    return oldRenderChat(box, dbPath, data, ...rest);
-  };
-}
 
-// Принудительно снимаем ограничение на количество сообщений при загрузке из базы
-
-}; /* === ОПТИМИЗАЦИЯ ПРОКРУТКИ: СКРЫВАТЬ ОТРИСОВКУ ЗА ЭКРАНОМ БЕЗ УДАЛЕНИЯ === */
-.msg-row {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 58px;
-}
 </script>
 </body>
 </html>
