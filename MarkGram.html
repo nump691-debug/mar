@@ -733,7 +733,7 @@
       box.innerHTML = '';
       if (!data) return;
 
-      Object.entries(data).slice(-45).forEach(([key, msg]) => {
+      Object.entries(data).slice(-5000).forEach(([key, msg]) => {
         if (hiddenMsgs[key]) return;
         renderMessage(box, dbPath, key, msg, chatKind, canDelAll, canPin);
       });
@@ -2608,10 +2608,7 @@ if (typeof renderChatMessages === 'function') {
 }
 
 // Принудительно снимаем ограничение на количество сообщений при загрузке из базы
-const origDbGet = dbGet;
-dbGet = async function(path) {
-  const cleanPath = String(path).split('?')[0];
-  return origDbGet(cleanPath);
+
 }; /* === ОПТИМИЗАЦИЯ ПРОКРУТКИ: СКРЫВАТЬ ОТРИСОВКУ ЗА ЭКРАНОМ БЕЗ УДАЛЕНИЯ === */
 .msg-row {
   content-visibility: auto;
