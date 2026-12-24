@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Мир Семёна — Часть I (Режиссёрская версия)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body { overflow: hidden; background: #07090d; font-family: 'Segoe UI', Roboto, sans-serif; }
+  #canvas-container { width: 100vw; height: 100vh; display: block; touch-action: none; }
+  /* Главное меню с выезжающими сбоку кнопками */
+  #main-menu { position: fixed; inset: 0; background: linear-gradient(90deg, rgba(7,9,13,0.92) 0%, rgba(7,9,13,0.45) 55%, rgba(7,9,13,0.15) 100%); z-index: 50; display: flex; flex-direction: column; justify-content: center; padding-left: 24px; }
+  .menu-title { font-size: 28px; font-weight: 900; color: #ffab40; letter-spacing: 1px; text-shadow: 0 4px 16px rgba(0,0,0,0.9); margin-bottom: 4px; }
+  .menu-sub { font-size: 12px; color: #b0bec5; margin-bottom: 26px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .slide-btn { width: 230px; text-align: left; padding: 13px 18px; margin-bottom: 12px; background: rgba(18, 22, 30, 0.92); color: #eceff1; border: 1px solid rgba(194,120,56,0.55); border-left: 5px solid #c27838; border-radius: 0 10px 10px 0; font-size: 14px; font-weight: bold; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s, border-color 0.25s; box-shadow: 0 6px 18px rgba(0,0,0,0.7); }
+  .slide-btn.active-slide { transform: translateX(34px); background: linear-gradient(90deg, #b85614, #5c2206); border-color: #ffd54f; color: #fff; }
+  .menu-drawer { width: 290px; background: rgba(12, 15, 22, 0.95); border: 1px solid #c27838; border-radius: 10px; padding: 14px; color: #eceff1; font-size: 12px; margin-top: 4px; display: none; box-shadow: 0 10px 28px rgba(0,0,0,0.85); }
+  .menu-drawer label { display: block; margin-bottom: 10px; color: #cfd8dc; }
+  .menu-drawer input[type=range] { width: 100%; margin-top: 4px; accent-color: #ffab40; }
+
+  #hud { position: fixed; top: 8px; left: 8px; right: 8px; display: none; justify-content: space-between; pointer-events: none; z-index: 10; gap: 6px; }
+  .panel { background: rgba(12, 15, 20, 0.92); border: 1px solid rgba(194, 120, 56, 0.55); border-radius: 8px; padding: 7px 10px; color: #eceff1; font-size: 11px; box-shadow: 0 6px 20px rgba(0,0,0,0.75); }
+  .quest-line { color: #80d8ff; margin-top: 3px; font-size: 11px; max-width: 240px; }
+  .inv-line { color: #a5d6a7; margin-top: 2px; font-size: 10px; }
+  .time-line { color: #ffd54f; margin-top: 2px; font-size: 11px; font-weight: bold; }
+  .badge-wanted { color: #ff3d00; font-weight: bold; display: none; margin-top: 3px; text-shadow: 0 0 8px rgba(255,61,0,0.7); }
+  .hud-btn { pointer-events: auto; background: #1a2029; color: #eceff1; border: 1px solid rgba(194,120,56,0.55); border-radius: 6px; padding: 6px 9px; font-size: 11px; margin-bottom: 4px; display: block; width: 100%; }
+  #action-btn { position: fixed; right: 16px; bottom: 28px; padding: 10px 16px; background: linear-gradient(135deg, #c25e1a, #6e2b09); color: #fff; font-weight: bold; border: 1px solid #ffab40; border-radius: 8px; font-size: 12px; display: none; z-index: 20; box-shadow: 0 4px 15px rgba(0,0,0,0.85); max-width: 220px; text-align: center; }
+  #joy-zone { position: fixed; left: 18px; bottom: 18px; width: 114px; height: 114px; background: rgba(18,22,28,0.48); border: 2px solid rgba(194,120,56,0.5); border-radius: 50%; z-index: 15; touch-action: none; display: none; }
+  #joy-stick { position: absolute; left: 32px; top: 32px; width: 46px; height: 46px; background: rgba(194,120,56,0.85); border-radius: 50%; pointer-events: none; }
+  #crosshair { position: fixed; top: 50%; left: 50%; width: 6px; height: 6px; background: rgba(255,171,64,0.9); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 9; display: none; }
+  #dialog-box { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: 92%; max-width: 520px; background: rgba(10, 13, 18, 0.97); border: 1px solid #c27838; border-radius: 10px; padding: 14px; color: #eceff1; display: none; z-index: 30; box-shadow: 0 12px 35px rgba(0,0,0,0.9); max-height: 76vh; overflow-y: auto; }
+  #dialog-title { font-weight: bold; color: #ffab40; margin-bottom: 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+  #dialog-text { font-size: 13px; margin-bottom: 10px; color: #cfd8dc; line-height: 1.45; }
+  .choice-btn { display: block; width: 100%; text-align: left; background: rgba(255,255,255,0.06); border: 1px solid rgba(194,120,56,0.4); color: #fff; padding: 9px 11px; margin-bottom: 7px; border-radius: 6px; font-size: 12px; }
+  #subtitle-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(6, 8, 12, 0.88); color: #f5f5f5; padding: 9px 18px; border-radius: 6px; font-size: 13px; line-height: 1.4; display: none; z-index: 25; text-align: center; border-bottom: 2px solid #ffab40; max-width: 88%; pointer-events: none; text-shadow: 0 1px 3px #000; }
+  #skip-cutscene { position: fixed; top: 18px; right: 18px; padding: 10px 18px; background: rgba(15, 20, 28, 0.9); color: #ffab40; border: 1px solid #ffab40; border-radius: 8px; font-size: 13px; font-weight: bold; z-index: 35; display: none; }
+  .overlay-modal { position: fixed; inset: 0; background: rgba(7,9,13,0.96); z-index: 40; display: none; flex-direction: column; align-items: center; justify-content: center; color: #eceff1; text-align: center; padding: 20px; }
+  .modal-btn { margin-top: 14px; padding: 12px 22px; background: #bf360c; color: #fff; border: 1px solid #ffab40; border-radius: 8px; font-size: 14px; font-weight: bold; }
+  .code-row { display: flex; gap: 10px; margin: 14px 0; }
+  .digit-box { width: 54px; height: 64px; background: #161b22; border: 2px solid #ffab40; border-radius: 8px; font-size: 28px; font-weight: bold; color: #fff; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="main-menu">
+  <div class="menu-title">МИР СЕМЁНА</div>
+  <div class="menu-sub">АКТ I • ИЗМЕРЕНИЕ ОБИДЫ</div>
+
+  <button id="menu-play-btn" class="slide-btn">▶ ИГРАТЬ</button>
+  <button id="menu-set-btn" class="slide-btn">⚙ НАСТРОЙКИ</button>
+  <button id="menu-lore-btn" class="slide-btn">📜 ЗАКОНЫ МИРА</button>
+
+  <div id="drawer-settings" class="menu-drawer">
+    <label>
+      🎯 Чувствительность камеры: <span id="sens-val">1.0</span>
+      <input id="sens-range" type="range" min="0.4" max="2.2" step="0.1" value="1.0">
+    </label>
+    <label>
+      🌫 Дальность обзора (туман): <span id="fog-val">Норма</span>
+      <input id="fog-range" type="range" min="0.005" max="0.016" step="0.001" value="0.009">
+    </label>
+    <label style="margin-bottom:0;">
+      ☀️ Динамические тени: <input id="shadow-chk" type="checkbox" checked>
+    </label>
+  </div>
+
+  <div id="drawer-lore" class="menu-drawer" style="line-height:1.45;">
+    <b>Законы Королевства Семёна:</b><br>
+    • Кричи «Не первые лохи!» статуям Марка и Дани.<br>
+    • Беги к Кормушке днём, когда звучит сирена.<br>
+    • Каждые 2 минуты наступает «Отбой!» — ночью можно пробраться в палатку армии за Камнем Нивы, не наступая на сухие ветки!
+  </div>
+</div>
+
+<div id="hud">
+  <div class="panel">
+    <div>👑 <b>МИР СЕМЁНА</b> <span style="color:#ffab40">[АКТ I]</span></div>
+    <div id="stones-ui">💎 Камни: 1 / 6 (Приора)</div>
+    <div id="time-ui" class="time-line">☀️ День • До «Отбоя!»: 02:00</div>
+    <div id="inv-ui" class="inv-line">🎒 Инвентарь: пусто</div>
+    <div id="quest-ui" class="quest-line">🎯 Цель: Осмотри город, покричи на статуи и втрись в доверие к Королю</div>
+    <div id="wanted-ui" class="badge-wanted">🚨 РОЗЫСК: 99 КОЗЮЛЬ!</div>
+  </div>
+  <div class="panel">
+    <button id="cam-btn" class="hud-btn">👁 Вид: 1-е лицо</button>
+    <button id="feed-btn" class="hud-btn" style="display:none; background:#8e24aa;">🍗 Отмазаться (подойди к Кормушке!)</button>
+  </div>
+</div>
+
+<button id="skip-cutscene">⏭ Пропустить</button>
+<div id="subtitle-bar"></div>
+<div id="crosshair"></div>
+<button id="action-btn">Взаимодействовать</button>
+<div id="joy-zone"><div id="joy-stick"></div></div>
+
+<div id="dialog-box">
+  <div id="dialog-title">Персонаж</div>
+  <div id="dialog-text">Текст диалога</div>
+  <div id="dialog-choices"></div>
+</div>
+
+<div id="code-modal" class="overlay-modal">
+  <h2 id="code-title" style="color:#ffab40;">🔐 КОДОВЫЙ ЗАМОК</h2>
+  <p id="code-hint" style="font-size:13px; color:#b0bec5; max-width:340px; margin-top:6px;">Нажимай на цифры, чтобы ввести шифр</p>
+  <div class="code-row">
+    <div id="d0" class="digit-box">0</div>
+    <div id="d1" class="digit-box">0</div>
+    <div id="d2" class="digit-box">0</div>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button id="code-submit" class="modal-btn" style="background:#2e7d32;">✔ Открыть</button>
+    <button id="code-cancel" class="modal-btn" style="background:#37474f;">✖ Отмена</button>
+  </div>
+</div>
+
+<div id="race-modal" class="overlay-modal">
+  <h2 id="race-title" style="color:#ffab40; margin-bottom:6px;">🏁 ГОНКА: «РУССКИЕ ТАЧКИ»</h2>
+  <p id="race-sub" style="font-size:13px; color:#cfd8dc; margin-bottom:14px;">Жми на газ быстрее Вадима!</p>
+  <div style="width:100%; max-width:360px; text-align:left; font-size:13px; margin-bottom:12px;">
+    <div>Ты (ВАЗ-2107): <span id="player-race-txt">0%</span></div>
+    <div style="background:#263238; height:12px; border-radius:6px; margin:4px 0 10px;"><div id="player-race-bar" style="width:0%; height:100%; background:#00e676; border-radius:6px;"></div></div>
+    <div>Вадим (Правая рука): <span id="vadim-race-txt">0%</span></div>
+    <div style="background:#263238; height:12px; border-radius:6px; margin-top:4px;"><div id="vadim-race-bar" style="width:0%; height:100%; background:#ff3d00; border-radius:6px;"></div></div>
+  </div>
+  <button id="gas-btn" class="modal-btn" style="background:#2e7d32;">🔥 ЖАТЬ НА ГАЗ!</button>
+</div>
+
+<div id="ural-trap" class="overlay-modal" style="background:radial-gradient(circle, rgba(62,32,12,0.95), rgba(8,10,12,0.99));">
+  <h2 style="color:#ff5252; margin-bottom:10px;">ТЕБЯ БРОСИЛИ В МЕДНЫЙ УРАЛ!</h2>
+  <p style="max-width:420px; line-height:1.5; color:#ffcc80;">«Врун! Жулик! Семён без аутизма — как Урал без дизеля!»<br>Снизу булькает слив несъеденных соплей. Выбей люк до кормёжки!</p>
+  <button id="hatch-btn" class="modal-btn">🔨 Выбить люк (0 / 12)</button>
+</div>
+
+<div id="ending-modal" class="overlay-modal">
+  <h2 style="color:#ff5252; margin-bottom:12px;">ПОРТАЛ ПРОЙДЕН — РЕАЛЬНЫЙ МИР ЗАХВАЧЕН!</h2>
+  <p style="max-width:460px; line-height:1.55; font-size:14px; color:#e0e0e0;">
+    Ты прорвался через огромный портал на Ладе Приоре обратно в реальность...<br><br>
+    Но у всех прохожих на улице вместо их лиц — <b>лица аутистов-Семёнов</b>! Король Семён уже начал захват мира с помощью секретных зелий.<br><br>
+    Единственный, кто знает тайну зелий — <b>Артём</b>.
+  </p>
+  <div style="margin-top:16px; color:#ffab40; font-weight:bold;">КОНЕЦ ЧАСТИ I — Продолжение в Части II: «Лес Аутизма»</div>
+  <button onclick="location.reload()" class="modal-btn" style="background:#1565c0;">🔄 Сыграть заново</button>
+</div>
+
+<div id="canvas-container"></div>
+<script>
+(function() {
+  const s = document.createElement('script');
+  const host = ['cdnjs', 'cloudflare', 'com'].join('.');
+  const path = ['ajax', 'libs', 'three.js', 'r128', 'three.min.js'].join('/');
+  s.src = 'https://' + host + '/' + path;
+  s.onload = () => initGame();
+  document.head.appendChild(s);
+})();
+
+function initGame() {
+  const scene = new THREE.Scene();
+  const skyColorDay = new THREE.Color(0x4b5b6b);
+  const skyColorNight = new THREE.Color(0x06080c);
+  scene.background = skyColorDay.clone();
+  scene.fog = new THREE.FogExp2(0x4b5b6b, 0.009);
+
+  const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 450);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  const hemiLight = new THREE.HemisphereLight(0x90a4ae, 0x26221e, 0.65);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xffe0b2, 1.45);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 260;
+  const sBounds = 115;
+  sunLight.shadow.camera.left = -sBounds;
+  sunLight.shadow.camera.right = sBounds;
+  sunLight.shadow.camera.top = sBounds;
+  sunLight.shadow.camera.bottom = -sBounds;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const moonLight = new THREE.DirectionalLight(0x5c7cfa, 0.0);
+  scene.add(moonLight);
+
+  const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(4.8, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffd54f })
+  );
+  scene.add(sunMesh);
+
+  const moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(3.5, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xcfd8dc })
+  );
+  scene.add(moonMesh);
+
+  const kingdomWorld = new THREE.Group();
+  scene.add(kingdomWorld);
+
+  const realWorldGroup = new THREE.Group();
+  realWorldGroup.visible = false;
+  scene.add(realWorldGroup);
+
+  const circleColliders = new Array();
+  const boxColliders = new Array();
+
+  function addBoxCollider(cx, cz, w, d) {
+    boxColliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
+  }
+
+  function makeIndustrialTexture(baseCol, noiseCol, gridCol, repeat, hasGrid = true) {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = baseCol;
+    ctx.fillRect(0, 0, 256, 256);
+
+    for (let i = 0; i < 2400; i++) {
+      ctx.fillStyle = i % 2 === 0 ? noiseCol : 'rgba(0,0,0,0.18)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 2 + Math.random() * 3);
+    }
+    if (hasGrid) {
+      ctx.strokeStyle = gridCol;
+      ctx.lineWidth = 3;
+      for (let x = 0; x < 256; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, x); ctx.lineTo(256, x); ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    return tex;
+  }
+
+  // Огромная локация 280x280 (стены на ±105)
+  const groundTex = makeIndustrialTexture('#2b3326', '#1e241b', '#171c15', 64, false);
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(280, 280),
+    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.08, roughness: 0.92 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  kingdomWorld.add(ground);
+
+  const concreteTileTex = makeIndustrialTexture('#52565c', '#3d4045', '#27292d', 28, true);
+  const mainRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(12, 120),
+    new THREE.MeshStandardMaterial({ map: concreteTileTex, bumpMap: concreteTileTex, bumpScale: 0.05, roughness: 0.65, metalness: 0.1 })
+  );
+  mainRoad.rotation.x = -Math.PI / 2;
+  mainRoad.position.set(0, 0.02, -6);
+  mainRoad.receiveShadow = true;
+  kingdomWorld.add(mainRoad);
+
+  const crossRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(110, 9),
+    new THREE.MeshStandardMaterial({ map: concreteTileTex, bumpMap: concreteTileTex, bumpScale: 0.05, roughness: 0.65, metalness: 0.1 })
+  );
+  crossRoad.rotation.x = -Math.PI / 2;
+  crossRoad.position.set(0, 0.021, 10);
+  crossRoad.receiveShadow = true;
+  kingdomWorld.add(crossRoad);
+  const plaza = new THREE.Mesh(
+    new THREE.CircleGeometry(18, 40),
+    new THREE.MeshStandardMaterial({ map: concreteTileTex, bumpMap: concreteTileTex, bumpScale: 0.05, roughness: 0.6, metalness: 0.15 })
+  );
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(0, 0.025, 4);
+  plaza.receiveShadow = true;
+  kingdomWorld.add(plaza);
+
+  const wallTex = makeIndustrialTexture('#45494f', '#2f3236', '#1f2124', 14, true);
+  const concreteMat = new THREE.MeshStandardMaterial({ map: wallTex, bumpMap: wallTex, bumpScale: 0.07, roughness: 0.8 });
+  const rustTrimMat = new THREE.MeshStandardMaterial({ color: 0x6e2619, roughness: 0.6, metalness: 0.35 });
+
+  // Стены огромного королевства (на ±105 м)
+  new Array(
+    new Array(0, -105, 212, 9.0, 2.0),
+    new Array(0, 105, 212, 9.0, 2.0),
+    new Array(-105, 0, 2.0, 9.0, 212),
+    new Array(105, 0, 2.0, 9.0, 212)
+  ).forEach(w => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w[2], w[3], w[4]), concreteMat);
+    wall.position.set(w[0], w[3] / 2, w[1]);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    kingdomWorld.add(wall);
+
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w[2] + 0.15, 0.6, w[4] + 0.15), rustTrimMat);
+    stripe.position.set(w[0], 7.2, w[1]);
+    kingdomWorld.add(stripe);
+  });
+
+  // Открытые домики с интерьером, распахивающимися дверями и хозяевами!
+  const housesList = new Array();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x4e342e, roughness: 0.85 });
+  const bedMat = new THREE.MeshStandardMaterial({ color: 0x283593, roughness: 0.8 });
+
+  function createWalkInHouse(x, z, facingSouth, wallHex, ownerName) {
+    const h = new THREE.Group();
+    const hMat = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.85 });
+    const dirZ = facingSouth ? 1 : -1;
+
+    // Задняя стена
+    const backW = new THREE.Mesh(new THREE.BoxGeometry(7.0, 4.2, 0.4), hMat);
+    backW.position.set(0, 2.1, -3.0 * dirZ); backW.castShadow = true; h.add(backW);
+    addBoxCollider(x, z - 3.0 * dirZ, 7.0, 0.4);
+
+    // Боковые стены
+    const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 6.4), hMat);
+    leftW.position.set(-3.3, 2.1, 0); leftW.castShadow = true; h.add(leftW);
+    addBoxCollider(x - 3.3, z, 0.4, 6.4);
+
+    const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 6.4), hMat);
+    rightW.position.set(3.3, 2.1, 0); rightW.castShadow = true; h.add(rightW);
+    addBoxCollider(x + 3.3, z, 0.4, 6.4);
+
+    // Передняя стена с широким дверным проёмом по центру
+    const frontL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.2, 0.4), hMat);
+    frontL.position.set(-2.3, 2.1, 3.0 * dirZ); frontL.castShadow = true; h.add(frontL);
+    addBoxCollider(x - 2.3, z + 3.0 * dirZ, 2.4, 0.4);
+
+    const frontR = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.2, 0.4), hMat);
+    frontR.position.set(2.3, 2.1, 3.0 * dirZ); frontR.castShadow = true; h.add(frontR);
+    addBoxCollider(x + 2.3, z + 3.0 * dirZ, 2.4, 0.4);
+
+    // Крыша
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), rustTrimMat);
+    roof.position.y = 5.4; roof.rotation.y = Math.PI / 4; roof.castShadow = true; h.add(roof);
+
+    // Анимированная дверь (на петлях, открывается при подходе игрока или жителя)
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(-1.05, 0, 3.0 * dirZ);
+    const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.2, 0.14), woodMat);
+    doorMesh.position.set(1.05, 1.6, 0);
+    doorPivot.add(doorMesh);
+    h.add(doorPivot);
+
+    // Интерьер внутри дома: кровать, стол и табуретка
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 2.4), bedMat);
+    bed.position.set(-2.1, 0.32, -1.5 * dirZ); h.add(bed);
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 1.1), woodMat);
+    table.position.set(1.9, 0.42, -1.6 * dirZ); h.add(table);
+
+    const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.52, 12), woodMat);
+    stool.position.set(1.9, 0.26, -0.5 * dirZ); h.add(stool);
+
+    h.position.set(x, 0, z);
+    kingdomWorld.add(h);
+
+    const houseInfo = {
+      center: new THREE.Vector3(x, 0, z),
+      doorPos: new THREE.Vector3(x, 0, z + 3.2 * dirZ),
+      insidePos: new THREE.Vector3(x, 0, z - 0.8 * dirZ),
+      outsidePos: new THREE.Vector3(x, 0, z + 4.8 * dirZ),
+      doorPivot: doorPivot,
+      ownerName: ownerName,
+      occupied: false
+    };
+    housesList.push(houseInfo);
+    return houseInfo;
+  }
+
+  createWalkInHouse(-24, 20, false, 0x4e545c, "Житель Боря");
+  createWalkInHouse(-36, 20, false, 0x5c4d44, "Житель Толя");
+  createWalkInHouse(24, 20, false, 0x475249, "Механик Паша");
+  createWalkInHouse(36, 20, false, 0x544b57, "Житель Гриша");
+  createWalkInHouse(-28, 2, true, 0x524c44, "Житель Слава");
+  createWalkInHouse(28, 2, true, 0x454f54, "Житель Миша");
+
+  // Физическая 3D-Кормушка
+  const feederGroup = new THREE.Group();
+  const trough = new THREE.Mesh(
+    new THREE.BoxGeometry(5.8, 0.85, 2.2),
+    new THREE.MeshStandardMaterial({ color: 0x37474f, metalness: 0.7, roughness: 0.35 })
+  );
+  trough.position.y = 0.425; trough.castShadow = true; trough.receiveShadow = true; feederGroup.add(trough);
+
+  const feedPile = new THREE.Mesh(
+    new THREE.BoxGeometry(5.4, 0.2, 1.8),
+    new THREE.MeshStandardMaterial({ color: 0xc9a34e, roughness: 0.9 })
+  );
+  feedPile.position.y = 0.82; feederGroup.add(feedPile);
+
+  new Array(-2.7, 2.7).forEach(px => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 6.2, 12), rustTrimMat);
+    leg.position.set(px, 3.1, -0.9); leg.castShadow = true; feederGroup.add(leg);
+  });
+
+  const hopper = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.7, 0.45, 2.2, 18),
+    new THREE.MeshStandardMaterial({ color: 0x5d4037, metalness: 0.6, roughness: 0.4 })
+  );
+  hopper.position.set(0, 5.6, 0); hopper.castShadow = true; feederGroup.add(hopper);
+
+  feederGroup.position.set(-11, 0, 8);
+  kingdomWorld.add(feederGroup);
+  addBoxCollider(-11, 8, 5.8, 2.2);
+
+  // Огромный Тронный Дворец Короля Семёна
+  const palaceGroup = new THREE.Group();
+  const pBack = new THREE.Mesh(new THREE.BoxGeometry(28, 10, 1.2), concreteMat);
+  pBack.position.set(0, 5, -58); pBack.castShadow = true; palaceGroup.add(pBack);
+  addBoxCollider(0, -58, 28, 1.2);
+
+  const pLeft = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10, 20), concreteMat);
+  pLeft.position.set(-13.4, 5, -48); pLeft.castShadow = true; palaceGroup.add(pLeft);
+  addBoxCollider(-13.4, -48, 1.2, 20);
+
+  const pRight = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10, 20), concreteMat);
+  pRight.position.set(13.4, 5, -48); pRight.castShadow = true; palaceGroup.add(pRight);
+  addBoxCollider(13.4, -48, 1.2, 20);
+
+  const pFrontL = new THREE.Mesh(new THREE.BoxGeometry(10.5, 10, 1.2), concreteMat);
+  pFrontL.position.set(-8.8, 5, -38); pFrontL.castShadow = true; palaceGroup.add(pFrontL);
+  addBoxCollider(-8.8, -38, 10.5, 1.2);
+
+  const pFrontR = new THREE.Mesh(new THREE.BoxGeometry(10.5, 10, 1.2), concreteMat);
+  pFrontR.position.set(8.8, 5, -38); pFrontR.castShadow = true; palaceGroup.add(pFrontR);
+  addBoxCollider(8.8, -38, 10.5, 1.2);
+
+  const pRoof = new THREE.Mesh(new THREE.BoxGeometry(29, 0.8, 21.5), rustTrimMat);
+  pRoof.position.set(0, 10.2, -48); palaceGroup.add(pRoof);
+
+  new Array(-3.4, 3.4).forEach(cx => {
+    const colOut = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 10, 16), concreteMat);
+    colOut.position.set(cx, 5, -37.2); palaceGroup.add(colOut);
+    const colIn = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 10, 16), concreteMat);
+    colIn.position.set(cx * 2.3, 5, -47); palaceGroup.add(colIn);
+  });
+
+  const dais = new THREE.Mesh(new THREE.BoxGeometry(8, 0.6, 5), rustTrimMat);
+  dais.position.set(0, 0.3, -54.5); dais.receiveShadow = true; palaceGroup.add(dais);
+
+  const throneMat = new THREE.MeshStandardMaterial({ color: 0xb71c1c, metalness: 0.4, roughness: 0.45 });
+  const throneSeat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 1.8), throneMat);
+  throneSeat.position.set(0, 1.15, -55); palaceGroup.add(throneSeat);
+  const throneBack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, 0.4), throneMat);
+  throneBack.position.set(0, 2.2, -55.7); palaceGroup.add(throneBack);
+
+  const palaceSpot = new THREE.PointLight(0xff8f00, 2.0, 34);
+  palaceSpot.position.set(0, 8, -48);
+  palaceGroup.add(palaceSpot);
+  kingdomWorld.add(palaceGroup);
+  // Огромная Военная Палатка Армии с палками (x: 44..62, z: -36..-16)
+  const tentGroup = new THREE.Group();
+  const tentMat = new THREE.MeshStandardMaterial({ color: 0x2f3b26, roughness: 0.9, side: THREE.DoubleSide });
+
+  const tBack = new THREE.Mesh(new THREE.BoxGeometry(18, 5.2, 0.35), tentMat);
+  tBack.position.set(53, 2.6, -36); tBack.castShadow = true; tentGroup.add(tBack);
+  addBoxCollider(53, -36, 18, 0.35);
+
+  const tRight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 20), tentMat);
+  tRight.position.set(62, 2.6, -26); tRight.castShadow = true; tentGroup.add(tRight);
+  addBoxCollider(62, -26, 0.35, 20);
+
+  const tFront = new THREE.Mesh(new THREE.BoxGeometry(18, 5.2, 0.35), tentMat);
+  tFront.position.set(53, 2.6, -16); tFront.castShadow = true; tentGroup.add(tFront);
+  addBoxCollider(53, -16, 18, 0.35);
+
+  // Левая стена палатки с широким входом по центру (z: -28.5 .. -23.5)
+  const tLeft1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 7.5), tentMat);
+  tLeft1.position.set(44, 2.6, -32.25); tentGroup.add(tLeft1);
+  addBoxCollider(44, -32.25, 0.35, 7.5);
+
+  const tLeft2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 7.5), tentMat);
+  tLeft2.position.set(44, 2.6, -19.75); tentGroup.add(tLeft2);
+  addBoxCollider(44, -19.75, 0.35, 7.5);
+
+  // Полог-шторка на входе (днём закрывает проход, ночью после «Отбоя!» открывается!)
+  const tentFlap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.8, 5.0), tentMat);
+  tentFlap.position.set(44, 2.4, -26);
+  tentGroup.add(tentFlap);
+
+  // Двускатная брезентовая крыша палатки
+  const tentRoof = new THREE.Mesh(new THREE.ConeGeometry(14.5, 4.2, 4), tentMat);
+  tentRoof.position.set(53, 7.2, -26);
+  tentRoof.rotation.y = Math.PI / 4;
+  tentGroup.add(tentRoof);
+
+  // Рубильник сигнализации и кодовый кейс в глубине палатки
+  const alarmLever = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.75, 0.45),
+    new THREE.MeshStandardMaterial({ color: 0xff1744, emissive: 0xd50000, emissiveIntensity: 1.5 })
+  );
+  alarmLever.position.set(59.5, 1.5, -34.5);
+  tentGroup.add(alarmLever);
+
+  const nivaCase = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 1.1, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.85, roughness: 0.25 })
+  );
+  nivaCase.position.set(60.2, 0.55, -26);
+  nivaCase.castShadow = true;
+  tentGroup.add(nivaCase);
+
+  // Сухие хрустящие палки на полу палатки (наступишь — хруст разбудит спящих воинов!)
+  const drySticks = new Array();
+  const stickMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.95 });
+  const stickPositions = new Array(
+    new Array(47.5, -26.2, 0.4), new Array(49.0, -23.5, -0.6), new Array(51.2, -28.8, 0.8),
+    new Array(53.5, -24.8, -0.3), new Array(55.8, -27.5, 0.5), new Array(57.2, -22.5, -0.7),
+    new Array(56.5, -31.5, 0.2), new Array(58.4, -29.2, -0.4)
+  );
+  stickPositions.forEach(sp => {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.35, 8), stickMat);
+    st.rotation.z = Math.PI / 2;
+    st.rotation.y = sp[2];
+    st.position.set(sp[0], 0.06, sp[1]);
+    tentGroup.add(st);
+    drySticks.push(new THREE.Vector3(sp[0], 0, sp[1]));
+  });
+
+  kingdomWorld.add(tentGroup);
+
+  // 3D-таблички в глубине густого леса (столб сзади, текст полностью виден)
+  function createScratchedBoard(x, z, rotY, line1, line2, line3) {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 320;
+    const ctx = cv.getContext('2d');
+
+    ctx.fillStyle = '#38322c';
+    ctx.fillRect(0, 0, 512, 320);
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.22)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 320, 3, 2);
+    }
+    ctx.strokeStyle = '#6e2619';
+    ctx.lineWidth = 12;
+    ctx.strokeRect(6, 6, 500, 308);
+
+    ctx.font = 'bold 34px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillText(line1, 258, 92);
+    ctx.fillText(line2, 258, 162);
+    ctx.fillText(line3, 258, 232);
+
+    ctx.fillStyle = '#e0c097';
+    ctx.fillText(line1, 256, 90);
+    ctx.fillText(line2, 256, 160);
+    ctx.fillText(line3, 256, 230);
+
+    const tex = new THREE.CanvasTexture(cv);
+    const b = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.3, 10), rustTrimMat);
+    post.position.set(0, 1.15, -0.14);
+    post.castShadow = true;
+    b.add(post);
+
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 1.3, 0.14),
+      new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.04, roughness: 0.85 })
+    );
+    plate.position.y = 1.95; plate.castShadow = true; b.add(plate);
+
+    b.position.set(x, 0, z);
+    b.rotation.y = rotY;
+    kingdomWorld.add(b);
+    circleColliders.push({ x: x, z: z, r: 0.35 });
+  }
+
+  // Прячем таблички глубоко в лесном массиве у дальних стен (±105)
+  createScratchedBoard(-88, 84, 0.7, "СТАТУИ: 4", "ПАЛАТКА: 7", "УРАЛ: 9-9-1");
+  createScratchedBoard(92, 78, -0.8, "СТАТУИ: 1", "ПАЛАТКА: 0", "ПЕРВЫЕ ЛОХИ!");
+  createScratchedBoard(-90, -86, 1.1, "СТАТУИ: 9", "ПАЛАТКА: 2", "УРАЛ: 9-9-1");
+
+  // Густой, обширный лес по периметру до самых стен (±105) с твёрдыми стволами
+  function createTree(x, z, scale = 1.0) {
+    const t = new THREE.Group();
+    const trunkR = 0.44 * scale;
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24 * scale, trunkR, 4.8 * scale, 12),
+      new THREE.MeshStandardMaterial({ color: 0x2b1f18, roughness: 0.95 })
+    );
+    trunk.position.y = 2.4 * scale; trunk.castShadow = true; t.add(trunk);
+
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1c3619, roughness: 0.88 });
+    new Array(
+      new Array(0, 5.2 * scale, 0, 2.3 * scale),
+      new Array(-1.0 * scale, 4.4 * scale, 0.6 * scale, 1.55 * scale),
+      new Array(1.0 * scale, 4.5 * scale, -0.6 * scale, 1.6 * scale),
+      new Array(0.1 * scale, 6.3 * scale, 0.1 * scale, 1.45 * scale)
+    ).forEach(c => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(c[3], 14, 12), foliageMat);
+      puff.position.set(c[0], c[1], c[2]); puff.castShadow = true; t.add(puff);
+    });
+
+    t.position.set(x, 0, z);
+    kingdomWorld.add(t);
+    circleColliders.push({ x: x, z: z, r: trunkR + 0.15 });
+  }
+
+  // Генерируем 75 деревьев по всему лесному поясу вокруг города (от ±56 до ±100)
+  for (let i = 0; i < 75; i++) {
+    const angle = (i / 75) * Math.PI * 2 + (i % 5) * 0.08;
+    const radius = 64 + (i % 4) * 10 + ((i * 7) % 9);
+    const tx = Math.max(-100, Math.min(100, Math.cos(angle) * radius));
+    const tz = Math.max(-100, Math.min(100, Math.sin(angle) * radius));
+    // Не ставим деревья прямо на центральную дорогу и дворец
+    if (Math.abs(tx) < 16 && tz < -25) continue;
+    createTree(tx, tz, 0.9 + (i % 3) * 0.25);
+  }
+
+  const interactables = new Array();
+  const animatedNPCs = new Array();
+  function createCharacter(shirtColor, pantsColor, x, z, role = 'citizen', hairColor = 0x2b1b17, targetParent = kingdomWorld) {
+    const group = new THREE.Group();
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b48e, roughness: 0.52 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.78 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55, metalness: 0.12 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.35, metalness: 0.3 });
+
+    function makeLeg(offsetX) {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(offsetX, 0.78, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.42, 16), pantsMat);
+      thigh.position.y = -0.21;
+      thigh.castShadow = true;
+      legPivot.add(thigh);
+
+      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.34, 16), bootMat);
+      boot.position.y = -0.58;
+      boot.castShadow = true;
+      legPivot.add(boot);
+
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), bootMat);
+      foot.scale.set(0.95, 0.65, 1.55);
+      foot.position.set(0, -0.73, 0.05);
+      foot.castShadow = true;
+      legPivot.add(foot);
+
+      return legPivot;
+    }
+
+    const leftLeg = makeLeg(-0.14);
+    const rightLeg = makeLeg(0.14);
+    group.add(leftLeg);
+    group.add(rightLeg);
+
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.22, 18), pantsMat);
+    pelvis.position.y = 0.82;
+    pelvis.castShadow = true;
+    group.add(pelvis);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.22, 0.58, 20), shirtMat);
+    torso.scale.set(1.05, 1, 0.68);
+    torso.position.y = 1.18;
+    torso.castShadow = true;
+    torso.receiveShadow = true;
+    group.add(torso);
+
+    if (role === 'king') {
+      const cloak = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.46, 1.15, 18, 1, true, Math.PI * 0.6, Math.PI * 0.8),
+        new THREE.MeshStandardMaterial({ color: 0x7f1111, roughness: 0.65, side: THREE.DoubleSide })
+      );
+      cloak.position.set(0, 0.92, -0.05);
+      cloak.castShadow = true;
+      group.add(cloak);
+    }
+
+    const belt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.23, 0.23, 0.07, 18),
+      new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.5, roughness: 0.3 })
+    );
+    belt.scale.set(1.05, 1, 0.7);
+    belt.position.y = 0.91;
+    group.add(belt);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.14, 14), skinMat);
+    neck.position.y = 1.51;
+    group.add(neck);
+
+    function makeArm(offsetX) {
+      const armPivot = new THREE.Group();
+      armPivot.position.set(offsetX, 1.42, 0);
+
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 14), shirtMat);
+      armPivot.add(shoulder);
+
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.28, 14), shirtMat);
+      sleeve.position.y = -0.14;
+      sleeve.castShadow = true;
+      armPivot.add(sleeve);
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.058, 0.28, 14), skinMat);
+      forearm.position.y = -0.4;
+      forearm.castShadow = true;
+      armPivot.add(forearm);
+
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 14), skinMat);
+      hand.position.y = -0.56;
+      armPivot.add(hand);
+
+      return armPivot;
+    }
+
+    const leftArm = makeArm(-0.34);
+    const rightArm = makeArm(0.34);
+    group.add(leftArm);
+    group.add(rightArm);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.72;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 22, 20), skinMat);
+    head.scale.set(0.92, 1.08, 0.96);
+    head.castShadow = true;
+    headGroup.add(head);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), skinMat);
+    nose.position.set(0, -0.01, 0.2);
+    headGroup.add(nose);
+
+    const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf5f5f5 });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0d0d0d });
+    const isAutistLook = (role === 'guard' || role === 'cop' || role === 'citizen');
+
+    new Array(-0.075, 0.075).forEach((ex, i) => {
+      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), eyeWhiteMat);
+      eyeW.position.set(ex, isAutistLook && i === 1 ? 0.015 : 0.04, 0.175);
+      headGroup.add(eyeW);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), pupilMat);
+      pupil.position.set(ex + (isAutistLook ? (i === 0 ? -0.009 : 0.011) : 0), isAutistLook && i === 1 ? 0.01 : 0.04, 0.198);
+      headGroup.add(pupil);
+    });
+
+    const mouth = new THREE.Mesh(
+      new THREE.TorusGeometry(0.045, 0.012, 8, 14, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0x802020 })
+    );
+    mouth.rotation.x = Math.PI;
+    mouth.position.set(0, -0.085, 0.185);
+    headGroup.add(mouth);
+
+    if (role === 'guard' || role === 'cop') {
+      const capColor = role === 'cop' ? 0x162238 : 0x1b3324;
+      const capTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.19, 0.11, 20),
+        new THREE.MeshStandardMaterial({ color: capColor, roughness: 0.45 })
+      );
+      capTop.position.y = 0.16;
+      headGroup.add(capTop);
+
+      const cockade = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffb300, metalness: 0.85, roughness: 0.2 })
+      );
+      cockade.position.set(0, 0.15, 0.21);
+      headGroup.add(cockade);
+
+      const visor = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.21, 0.21, 0.02, 16, 1, false, -Math.PI / 2, Math.PI),
+        bootMat
+      );
+      visor.position.set(0, 0.11, 0.06);
+      headGroup.add(visor);
+
+      const stick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.045, 1.48, 12),
+        new THREE.MeshStandardMaterial({ color: role === 'cop' ? 0x1c1c1c : 0x4e301b, roughness: 0.6 })
+      );
+      stick.position.set(0, -0.56, 0.38);
+      stick.rotation.x = Math.PI / 2.4;
+      stick.castShadow = true;
+      rightArm.add(stick);
+    } else {
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.215, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.78 })
+      );
+      hair.scale.set(0.95, 1.08, 1.0);
+      hair.position.y = 0.02;
+      headGroup.add(hair);
+
+      if (role === 'king') {
+        const crown = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.17, 0.14, 0.14, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffca28, metalness: 0.9, roughness: 0.15 })
+        );
+        crown.position.y = 0.26;
+        headGroup.add(crown);
+      }
+    }
+
+    group.add(headGroup);
+    group.userData = { leftLeg, rightLeg, leftArm, rightArm, headGroup, torso };
+    group.position.set(x, 0, z);
+    targetParent.add(group);
+    return group;
+  }
+
+  const player = createCharacter(0x1e4d78, 0x1c2229, 0, 28, 'player', 0x2e1d18);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b1016, metalness: 0.94, roughness: 0.06 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.9 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffb300, emissiveIntensity: 0.9 });
+
+  function buildUralTruck(bodyHex, darkHex, hasSnot) {
+    const g = new THREE.Group();
+    const tex = makeIndustrialTexture(bodyHex, darkHex, '#261408', 4, true);
+    const bodyMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.04, metalness: 0.82, roughness: 0.28 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: darkHex, metalness: 0.75, roughness: 0.4 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.8, roughness: 0.3 });
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.28, 6.9), darkMat);
+    frame.position.y = 0.76; frame.castShadow = true; g.add(frame);
+
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.3, 0.26), darkMat);
+    bumper.position.set(0, 0.85, 3.62); bumper.castShadow = true; g.add(bumper);
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.28, 1.55, 1.85), bodyMat);
+    cab.position.set(0, 1.72, 1.25); cab.castShadow = true; cab.receiveShadow = true; g.add(cab);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.92, 1.05, 1.45), bodyMat);
+    hood.position.set(0, 1.45, 2.82); hood.castShadow = true; g.add(hood);
+
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.75, 0.08), darkMat);
+    grille.position.set(0, 1.45, 3.55); g.add(grille);
+
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.62, 0.08), glassMat);
+    windshield.position.set(0, 1.98, 2.18); g.add(windshield);
+
+    new Array(-0.85, 0.85).forEach(lx => {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.16, 16), lampMat);
+      lamp.rotation.x = Math.PI / 2; lamp.position.set(lx, 1.25, 3.52); g.add(lamp);
+    });
+
+    const cargoBed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.55, 3.9), bodyMat);
+    cargoBed.position.set(0, 1.7, -1.62); cargoBed.castShadow = true; cargoBed.receiveShadow = true; g.add(cargoBed);
+
+    const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 18), darkMat);
+    hatch.position.set(0, 2.5, -1.6); g.add(hatch);
+
+    const wheelGeo = new THREE.CylinderGeometry(0.66, 0.66, 0.46, 22);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.48, 16);
+    rimGeo.rotateZ(Math.PI / 2);
+
+    new Array(2.45, -0.9, -2.45).forEach(wz => {
+      new Array(-1.16, 1.16).forEach(wx => {
+        const w = new THREE.Mesh(wheelGeo, tireMat);
+        w.position.set(wx, 0.66, wz); w.castShadow = true; g.add(w);
+        const r = new THREE.Mesh(rimGeo, rimMat);
+        r.position.set(wx, 0.66, wz); g.add(r);
+      });
+    });
+
+    if (hasSnot) {
+      const snotPuddle = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.0, 2.4, 0.06, 24),
+        new THREE.MeshStandardMaterial({ color: 0x558b2f, roughness: 0.12, metalness: 0.25 })
+      );
+      snotPuddle.position.set(0, 0.03, -4.35); snotPuddle.receiveShadow = true; g.add(snotPuddle);
+    }
+    return g;
+  }
+
+  const copperUral = buildUralTruck('#9c5625', '#4f290e', true);
+  copperUral.position.set(-20, 0, -10);
+  copperUral.rotation.y = 0.48;
+  kingdomWorld.add(copperUral);
+
+  const royalUral = buildUralTruck('#2e4a2b', '#182916', false);
+  royalUral.position.set(-22, 0, -42);
+  royalUral.rotation.y = 1.25;
+  kingdomWorld.add(royalUral);
+
+  function buildPrioraMesh(parentGroup) {
+    const g = new THREE.Group();
+    const carPaint = new THREE.MeshStandardMaterial({ color: 0x111215, metalness: 0.85, roughness: 0.16 });
+
+    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.62, 4.32), carPaint);
+    lowerBody.position.y = 0.64; lowerBody.castShadow = true; g.add(lowerBody);
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.58, 2.08), carPaint);
+    cabin.position.set(0, 1.22, -0.2); cabin.castShadow = true; g.add(cabin);
+
+    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.5, 0.08), glassMat);
+    frontGlass.position.set(0, 1.22, 0.85); frontGlass.rotation.x = -0.26; g.add(frontGlass);
+
+    new Array(-0.65, 0.65).forEach(fx => {
+      const fLamp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.17, 0.08), lampMat);
+      fLamp.position.set(fx, 0.74, 2.17); g.add(fLamp);
+      const rLamp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.17, 0.08), new THREE.MeshBasicMaterial({ color: 0xd50000 }));
+      rLamp.position.set(fx, 0.74, -2.17); g.add(rLamp);
+    });
+
+    const carWheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.26, 20);
+    carWheelGeo.rotateZ(Math.PI / 2);
+    const carRimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.28, 14);
+    carRimGeo.rotateZ(Math.PI / 2);
+    const silverMat = new THREE.MeshStandardMaterial({ color: 0xb0bec5, metalness: 0.88, roughness: 0.2 });
+
+    new Array(1.35, -1.35).forEach(wz => {
+      new Array(-0.95, 0.95).forEach(wx => {
+        const cw = new THREE.Mesh(carWheelGeo, tireMat);
+        cw.position.set(wx, 0.38, wz); cw.castShadow = true; g.add(cw);
+        const cr = new THREE.Mesh(carRimGeo, silverMat);
+        cr.position.set(wx, 0.38, wz); g.add(cr);
+      });
+    });
+
+    parentGroup.add(g);
+    return g;
+  }
+
+  const prioraGroup = buildPrioraMesh(kingdomWorld);
+  prioraGroup.position.set(0, 0, -22);
+
+  // 6 кристаллов Камней Аутизности над Ладой Приорой
+  const stoneColors = new Array(0x00b0ff, 0xff9100, 0x00e676, 0xe040fb, 0xffea00, 0xff1744);
+  const prioraStones = new Array();
+  stoneColors.forEach((col, i) => {
+    const st = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.2, 1),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 2.2 })
+    );
+    st.visible = (i === 0);
+    prioraGroup.add(st);
+    prioraStones.push(st);
+  });
+
+  // Огромный светящийся 3D-Портал перед Приорой (раскрывается в финале, и машина уезжает внутрь него!)
+  const bigPortalGroup = new THREE.Group();
+  const portalRing = new THREE.Mesh(
+    new THREE.TorusGeometry(4.2, 0.38, 16, 40),
+    new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00b0ff, emissiveIntensity: 2.5 })
+  );
+  portalRing.position.y = 4.2;
+  bigPortalGroup.add(portalRing);
+
+  const portalCore = new THREE.Mesh(
+    new THREE.CircleGeometry(4.0, 36),
+    new THREE.MeshBasicMaterial({ color: 0x80d8ff, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+  );
+  portalCore.position.y = 4.2;
+  bigPortalGroup.add(portalCore);
+
+  bigPortalGroup.position.set(0, 0, -10);
+  bigPortalGroup.scale.set(0.01, 0.01, 0.01);
+  bigPortalGroup.visible = false;
+  kingdomWorld.add(bigPortalGroup);
+
+  // Частицы падающего корма из 3D-Кормушки
+  const feedParticles = new Array();
+  const grainGeo = new THREE.SphereGeometry(0.065, 6, 6);
+  const grainMat = new THREE.MeshBasicMaterial({ color: 0xffd54f });
+  for (let i = 0; i < 65; i++) {
+    const grain = new THREE.Mesh(grainGeo, grainMat);
+    grain.position.set(-11 + (Math.random() - 0.5) * 1.4, 0.8 + Math.random() * 4.5, 8 + (Math.random() - 0.5) * 1.2);
+    grain.visible = false;
+    kingdomWorld.add(grain);
+    feedParticles.push({ mesh: grain, speed: 0.08 + Math.random() * 0.07 });
+  }
+
+  // 3D-улица Реального Мира для финальной кат-сцены
+  const asphaltTex = makeIndustrialTexture('#26292e', '#1a1c20', '#454a52', 18, false);
+  const realGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160),
+    new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85 })
+  );
+  realGround.rotation.x = -Math.PI / 2;
+  realGround.receiveShadow = true;
+  realWorldGroup.add(realGround);
+
+  const panelTex = makeIndustrialTexture('#546e7a', '#37474f', '#263238', 6, true);
+  const panelMat = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.7 });
+  new Array(
+    new Array(-18, -10, 12, 22, 14),
+    new Array(18, -12, 12, 26, 14),
+    new Array(-18, 14, 12, 18, 14),
+    new Array(18, 14, 12, 20, 14)
+  ).forEach(b => {
+    const bld = new THREE.Mesh(new THREE.BoxGeometry(b[2], b[3], b[4]), panelMat);
+    bld.position.set(b[0], b[3] / 2, b[1]);
+    bld.castShadow = true;
+    realWorldGroup.add(bld);
+  });
+
+  const realPriora = buildPrioraMesh(realWorldGroup);
+  realPriora.position.set(0, 0, -14);
+
+  const realCitizens = new Array();
+  new Array(
+    new Array(-4.5, 2, 0x37474f),
+    new Array(4.2, -2, 0x4e342e),
+    new Array(-3.8, -6, 0x263238),
+    new Array(5.0, 5, 0x1b5e20)
+  ).forEach((rc, idx) => {
+    const person = createCharacter(rc[2], 0x111317, rc[0], rc[1], 'citizen', 0x2b1b17, realWorldGroup);
+    realCitizens.push({ mesh: person, phase: idx * 1.4 });
+  });
+  function createStatue(x, z, hairCol) {
+    const st = new THREE.Group();
+    const pedBase = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.35, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.75 })
+    );
+    pedBase.position.y = 0.175; pedBase.castShadow = true; pedBase.receiveShadow = true; st.add(pedBase);
+
+    const ped = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.9, 0.9, 18),
+      new THREE.MeshStandardMaterial({ color: 0x3b3e45, roughness: 0.6, metalness: 0.2 })
+    );
+    ped.position.y = 0.8; ped.castShadow = true; ped.receiveShadow = true; st.add(ped);
+
+    const statueChar = createCharacter(0x6c6e75, 0x525459, 0, 0, 'statue', hairCol, st);
+    statueChar.position.y = 1.25;
+    statueChar.scale.set(1.28, 1.28, 1.28);
+
+    st.position.set(x, 0, z);
+    kingdomWorld.add(st);
+    addBoxCollider(x, z, 2.2, 2.2);
+  }
+  createStatue(12, -2, 0x45474d);
+  createStatue(15.6, -2, 0x525459);
+
+  // Обитатели Тронного Зала
+  const kingSemen = createCharacter(0x8e1919, 0x1a1a1d, 0, -54.2, 'king', 0x2b1b17);
+  kingSemen.position.y = 0.6;
+  animatedNPCs.push({ mesh: kingSemen, type: 'king', state: 'idle', phase: 0, startX: 0, startZ: -54.2 });
+
+  const vadim = createCharacter(0x37474f, 0x1c2229, 3.5, -53.5, 'vadim', 0x211714);
+  animatedNPCs.push({ mesh: vadim, type: 'vadim', state: 'idle', phase: 0.8, startX: 3.5, startZ: -53.5 });
+
+  const jester = createCharacter(0x6a1b9a, 0x2e1a47, -3.5, -53.5, 'citizen', 0x4a148c);
+  jester.rotation.y = 0.9;
+  animatedNPCs.push({ mesh: jester, type: 'jester', state: 'idle', phase: 1.5, startX: -3.5, startZ: -53.5 });
+
+  // Стража у ворот Тронного Дворца
+  const palaceGuardL = createCharacter(0x234f32, 0x14261b, -2.5, -36.8, 'guard');
+  animatedNPCs.push({ mesh: palaceGuardL, type: 'palace_guard', state: 'idle', phase: 0.2, startX: -2.5, startZ: -36.8 });
+
+  const palaceGuardR = createCharacter(0x234f32, 0x14261b, 2.5, -36.8, 'guard');
+  animatedNPCs.push({ mesh: palaceGuardR, type: 'palace_guard', state: 'idle', phase: 1.7, startX: 2.5, startZ: -36.8 });
+
+  // Охранник у физической 3D-Кормушки
+  const guard = createCharacter(0x234f32, 0x14261b, -7.5, 8, 'guard');
+  const guardObj = {
+    mesh: guard, type: 'guard', state: 'idle',
+    targetPos: new THREE.Vector3(-7.5, 0, 8), homePos: new THREE.Vector3(-7.5, 0, 8),
+    timer: 0, phase: 0, startX: -7.5, startZ: 8
+  };
+  animatedNPCs.push(guardObj);
+
+  // Спящий капрал у входа в Военную Палатку
+  const corporal = createCharacter(0x3b4d2b, 0x1e2616, 41.5, -21.5, 'guard');
+  animatedNPCs.push({ mesh: corporal, type: 'corporal', state: 'idle', phase: 0.5, startX: 41.5, startZ: -21.5 });
+
+  // Спящие воины армии с палками внутри Военной Палатки (проснутся, если наступить на сухую палку!)
+  const sleepingWarriors = new Array();
+  new Array(
+    new Array(49.5, -31.5),
+    new Array(54.5, -31.5),
+    new Array(50.5, -20.5),
+    new Array(55.5, -20.5)
+  ).forEach(wp => {
+    const cot = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.35, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.9 })
+    );
+    cot.position.set(wp[0], 0.175, wp[1]);
+    kingdomWorld.add(cot);
+
+    const sleeper = createCharacter(0x2e4022, 0x161f11, wp[0] - 0.8, wp[1], 'guard');
+    sleeper.rotation.z = -Math.PI / 2; // лежит горизонтально на лежаке
+    sleeper.position.y = 0.45;
+    sleepingWarriors.push(sleeper);
+  });
+
+  // Часовой внутри Военной Палатки с правильным плоским напольным сектором обзора
+  const insideGuard = createCharacter(0x2e4022, 0x161f11, 52.5, -26, 'guard');
+  const floorBeamGeo = new THREE.RingGeometry(0.4, 5.2, 24, 1, Math.PI / 2 - 0.45, 0.9);
+  floorBeamGeo.rotateX(-Math.PI / 2);
+  const visionSector = new THREE.Mesh(
+    floorBeamGeo,
+    new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+  );
+  visionSector.position.y = 0.05;
+  insideGuard.add(visionSector);
+
+  const insideGuardObj = {
+    mesh: insideGuard, type: 'inside_guard', state: 'patrol',
+    phase: 0, startX: 52.5, startZ: -26
+  };
+  animatedNPCs.push(insideGuardObj);
+
+  // Двое полицейских порядка
+  const copActor = createCharacter(0x1b2a47, 0x101829, 8.5, 13, 'cop');
+  animatedNPCs.push({ mesh: copActor, type: 'cop_actor', state: 'patrol', homePos: new THREE.Vector3(8.5, 0, 13), phase: 0.4, startX: 8.5, startZ: 13 });
+
+  const copStrict = createCharacter(0x1b2a47, 0x101829, -9, -16, 'cop');
+  const copStrictObj = { mesh: copStrict, type: 'cop_strict', state: 'patrol', homePos: new THREE.Vector3(-9, 0, -16), phase: 2.1, startX: -9, startZ: -16 };
+  animatedNPCs.push(copStrictObj);
+
+  // Жители города, привязанные каждый к своему открытому домику
+  const citizenConfigs = new Array(
+    { col: 0x7a2929, x: 8, z: 10, homeIdx: 0, name: "Житель Боря" },
+    { col: 0x8c5219, x: -16, z: 12, homeIdx: 1, name: "Житель Толя" },
+    { col: 0x265c52, x: 5.5, z: -12, homeIdx: 2, name: "Механик Паша" },
+    { col: 0x323f73, x: -5.5, z: 15, homeIdx: 3, name: "Житель Гриша" },
+    { col: 0x5d4037, x: 18, z: 10, homeIdx: 4, name: "Житель Слава" },
+    { col: 0x455a64, x: -24, z: 10, homeIdx: 5, name: "Житель Миша" }
+  );
+
+  citizenConfigs.forEach((c, idx) => {
+    const npc = createCharacter(c.col, 0x262b33, c.x, c.z, 'citizen', 0x2e1f1a);
+    const npcData = {
+      mesh: npc, type: 'citizen_walk', state: 'stand',
+      house: housesList[c.homeIdx],
+      wanderTarget: new THREE.Vector3(c.x, 0, c.z),
+      phase: idx * 1.1,
+      runDir: new THREE.Vector3(1, 0, 0),
+      stateTimer: 50 + idx * 25
+    };
+    animatedNPCs.push(npcData);
+    interactables.push({
+      pos: npc.position, radius: 3.2, label: `Поговорить: ${c.name}`,
+      npcRef: npcData,
+      action: () => openRandomCitizenDialog(c.name, npcData)
+    });
+  });
+
+  let menuActive = true;
+  let camSensitivity = 1.0;
+
+  // Логика главного меню с выезжающими сбоку кнопками
+  const playBtn = document.getElementById('menu-play-btn');
+  const setBtn = document.getElementById('menu-set-btn');
+  const loreBtn = document.getElementById('menu-lore-btn');
+  const setDrawer = document.getElementById('drawer-settings');
+  const loreDrawer = document.getElementById('drawer-lore');
+  let playArmed = false;
+
+  playBtn.onclick = () => {
+    setDrawer.style.display = 'none';
+    loreDrawer.style.display = 'none';
+    setBtn.classList.remove('active-slide');
+    loreBtn.classList.remove('active-slide');
+
+    if (!playArmed) {
+      playArmed = true;
+      playBtn.classList.add('active-slide');
+      playBtn.textContent = "▶ ЗАПУСТИТЬ АКТ I";
+    } else {
+      menuActive = false;
+      document.getElementById('main-menu').style.display = 'none';
+      startIntroCutscene();
+    }
+  };
+
+  setBtn.onclick = () => {
+    playArmed = false;
+    playBtn.classList.remove('active-slide');
+    playBtn.textContent = "▶ ИГРАТЬ";
+    loreDrawer.style.display = 'none';
+    loreBtn.classList.remove('active-slide');
+
+    const isOpen = setDrawer.style.display === 'block';
+    setDrawer.style.display = isOpen ? 'none' : 'block';
+    setBtn.classList.toggle('active-slide', !isOpen);
+  };
+
+  loreBtn.onclick = () => {
+    playArmed = false;
+    playBtn.classList.remove('active-slide');
+    playBtn.textContent = "▶ ИГРАТЬ";
+    setDrawer.style.display = 'none';
+    setBtn.classList.remove('active-slide');
+
+    const isOpen = loreDrawer.style.display === 'block';
+    loreDrawer.style.display = isOpen ? 'none' : 'block';
+    loreBtn.classList.toggle('active-slide', !isOpen);
+  };
+
+  document.getElementById('sens-range').oninput = e => {
+    camSensitivity = parseFloat(e.target.value);
+    document.getElementById('sens-val').textContent = camSensitivity.toFixed(1);
+  };
+
+  document.getElementById('fog-range').oninput = e => {
+    const val = parseFloat(e.target.value);
+    scene.fog.density = val;
+    document.getElementById('fog-val').textContent = val <= 0.006 ? 'Далеко' : (val >= 0.013 ? 'Густой' : 'Норма');
+  };
+
+  document.getElementById('shadow-chk').onchange = e => {
+    renderer.shadowMap.enabled = e.target.checked;
+  };
+
+  // Переменные сюжета и автоматического цикла Дня/Ночи (каждые 2 минуты = 120 сек)
+  let dialogOpen = false;
+  let isWanted = false;
+  let isLeftHand = false;
+  let stonesCollected = 1;
+  let hasCockroachStone = false;
+  let hasZhiguliStone = false;
+  let hasVestaStone = false;
+  let hasNivaStone = false;
+  let hasUralStone = false;
+
+  let hasSnotJar = false;
+  let hasBarracksKey = false;
+  let tentOpened = false;
+  let alarmDisabled = false;
+  let shoutedAtStatues = false;
+
+  let isNight = false;
+  let phaseTimer = 120; // 120 секунд до смены дня/ночи
+  let targetTime = 0;
+  let currentTime = 0;
+
+  function showSub(text) {
+    const sb = document.getElementById('subtitle-bar');
+    sb.textContent = text;
+    sb.style.display = 'block';
+    clearTimeout(window.subTimer);
+    window.subTimer = setTimeout(() => { sb.style.display = 'none'; }, 4800);
+  }
+
+  function updateProgressUI() {
+    document.getElementById('stones-ui').textContent = `💎 Камни: ${stonesCollected} / 6`;
+    prioraStones.forEach((st, idx) => { st.visible = (idx < stonesCollected); });
+
+    const inv = new Array();
+    if (hasSnotJar) inv.push("Банка козюль");
+    if (hasBarracksKey) inv.push("Жетон палатки");
+    document.getElementById('inv-ui').textContent = "🎒 Инвентарь: " + (inv.length ? inv.join(", ") : "пусто");
+
+    const q = document.getElementById('quest-ui');
+    if (stonesCollected >= 6) {
+      q.textContent = "🎯 Цель: Беги к Ладе Приоре и запускай портал!";
+    } else if (isWanted) {
+      q.textContent = "🎯 Цель: Прокрадись в палатку ночью (Камень Нивы) и вскрой сейф Урала короля (Камень Урала)!";
+    } else if (!isLeftHand) {
+      q.textContent = "🎯 Цель: Покричи на статуи и зайди в Тронный Дворец к Королю Семёну";
+    } else {
+      q.textContent = "🎯 Цель: Собери 3 камня (Шут и Вадим во дворце + тайник под статуями ночью)";
+    }
+  }
+
+  function triggerWanted(reasonText) {
+    isWanted = true;
+    guardObj.state = 'chase';
+    copStrictObj.state = 'chase';
+    document.getElementById('wanted-ui').style.display = 'block';
+    updateProgressUI();
+    showSub(reasonText);
+  }
+
+  function openStoryDialog(title, text, choices) {
+    dialogOpen = true;
+    const box = document.getElementById('dialog-box');
+    document.getElementById('dialog-title').textContent = title;
+    document.getElementById('dialog-text').textContent = text;
+    const choicesEl = document.getElementById('dialog-choices');
+    box.style.display = 'block';
+    choicesEl.innerHTML = '';
+
+    choices.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = ch.text;
+      btn.onclick = () => {
+        box.style.display = 'none';
+        dialogOpen = false;
+        if (ch.onSelect) ch.onSelect();
+        else if (ch.reply) showSub(ch.reply);
+      };
+      choicesEl.appendChild(btn);
+    });
+  }
+  const citizenDialogs = new Array(
+    { q: "В Медный Урал вчера слили целую бочку несъеденных соплей! Запах на весь двор!", a1: "«М-м-м, деликатес! Сейчас бы черпачок!»", r1: "«Да-а, завидую тем, кто рядом стоит!»", act: 'scratch' },
+    { q: "А правда, что за стеной существует пустота 'Ничего', где бродят дикие аутисты без палок?", a1: "«Конечно! Туда только врунов и ябед выгоняют!»", r1: "«Ой, страшно! Побегу-ка я отсюда подальше!»", act: 'run' },
+    { q: "Я забыл, какой сегодня день! Вчера был День Величия Семёна или позавчера?", a1: "«Календаря нет — значит, каждый день День Величия!»", r1: "«Точно! Пойду отпраздную!»", act: 'jump' },
+    { q: "Тсс! Первый полицейский порядка какой-то странный... Он никого не бьёт и смотрит так, будто всё понимает!", a1: "«Не говори глупостей, он самый главный аутист!»", r1: "«Тихо-тихо, я ничего не говорил, я побежал!»", act: 'run' },
+    { q: "У меня в кармане завалялась Редкая банка отборных козюль! Шут за неё душу продаст, но тебе отдам, если скажешь пароль!", a1: "«Семён без аутизма — как Медный Урал без дизеля!»", r1: "«Держи банку! Пароль верный!»", giveJar: true, act: 'scratch' },
+    { q: "Говорят, в глубоком лесу у самых дальних стен кто-то нацарапал секретные цифры на деревянных табличках...", a1: "«Надо будет прогуляться в лес и поискать среди деревьев!»", r1: "«Только не заблудись, лес огромный!»", act: 'scratch' },
+    { q: "Ночью после 'Отбоя!' вся армия с палками засыпает в большой палатке. Только под ноги смотри — там сухие ветки хрустят!", a1: "«Понял, на ветки наступать нельзя!»", r1: "«Тсс, я этого не говорил!»", act: 'run' },
+    { q: "Мой прадед пытался зажечь горячую искру в Медном Урале. Ему сказали: 'Никакой искры здесь нет!' — и выгнали в пустоту 'Ничего'!", a1: "«Правильно, горячую искру у нас ещё не открыли!»", r1: "«Вот-вот, поэтому только палки и дизель без искры!»", act: 'scratch' },
+    { q: "Когда днём из Кормушки сверху сыпется корм — все обязаны бежать туда! Отмазаться издалека не выйдет!", a1: "«Я всегда прибегаю к самой Кормушке вовремя!»", r1: "«Вот и правильно, а то сразу в кузов!»", act: 'jump' },
+    { q: "Капрал у палатки вечно дрыхнет на посту. У него на поясе висит жетон от полога!", a1: "«Спасибо за наводку, приятель!»", r1: "«Тсс, спим спокойно!»", act: 'run' }
+  );
+
+  function openRandomCitizenDialog(name, npcData) {
+    const item = citizenDialogs[Math.floor(Math.random() * citizenDialogs.length)];
+    const choices = new Array(
+      {
+        text: item.a1,
+        onSelect: () => {
+          if (item.act === 'run') {
+            npcData.state = 'run_away';
+            npcData.stateTimer = 220;
+            const away = npcData.mesh.position.clone().sub(player.position);
+            away.y = 0;
+            npcData.runDir = away.length() > 0.1 ? away.normalize() : new THREE.Vector3(1, 0, 0);
+          } else if (item.act === 'scratch') {
+            npcData.state = 'scratch_head';
+            npcData.stateTimer = 160;
+          } else if (item.act === 'jump') {
+            npcData.state = 'happy_jump';
+            npcData.stateTimer = 160;
+          }
+
+          if (item.giveJar && !hasSnotJar) {
+            hasSnotJar = true;
+            updateProgressUI();
+            showSub(`${name}: ${item.r1} [Получена Редкая банка козюль]`);
+          } else {
+            showSub(`${name}: ${item.r1}`);
+          }
+        }
+      },
+      { text: "«Пойду я дальше, удачи!»", reply: `${name}: «Бывай, брат-аутист!»` }
+    );
+    openStoryDialog(name, item.q, choices);
+  }
+
+  // Автоматическая смена Дня и Ночи («Отбой!» каждые 2 минуты = 120 сек)
+  let feedAlarmActive = false;
+  let feedTimer = 0;
+  let feedDialogOpen = false;
+  const feedBtn = document.getElementById('feed-btn');
+
+  function switchDayNight() {
+    isNight = !isNight;
+    targetTime = isNight ? 1 : 0;
+    phaseTimer = 120;
+
+    if (isNight) {
+      // Отменяем кормёжку ночью, чтобы не ломала ночной стелс
+      if (feedAlarmActive) {
+        feedAlarmActive = false;
+        feedBtn.style.display = 'none';
+        feedParticles.forEach(p => p.mesh.visible = false);
+      }
+      animatedNPCs.forEach(n => {
+        if (n.type === 'citizen_walk') n.state = 'go_home';
+      });
+      showSub("🌙 Охранник проорал «ОТБОЙ!», сверху ответили «Окей, сейчас» — наступила ночь! Жители пошли по домам, а армия в палатке легла спать.");
+    } else {
+      animatedNPCs.forEach(n => {
+        if (n.type === 'citizen_walk') {
+          n.mesh.visible = true;
+          n.house.occupied = false;
+          n.mesh.position.copy(n.house.outsidePos);
+          n.state = 'stand';
+          n.stateTimer = 40;
+        }
+      });
+      showSub("☀️ Наступил новый рандомный день! Жители открывают двери и выходят на улицы.");
+    }
+  }
+
+  // Запуск сирены Кормушки (ТОЛЬКО ДНЁМ!)
+  function triggerFeedingAlarm() {
+    if (isNight || menuActive || cutsceneActive || endingCutsceneActive || isTrappedInUral || raceActive || feedAlarmActive || stonesCollected >= 6) return;
+    feedAlarmActive = true;
+    feedTimer = 32;
+    feedBtn.style.display = 'block';
+    feedParticles.forEach(p => p.mesh.visible = true);
+    // Все жители сбегаются к 3D-Кормушке!
+    animatedNPCs.forEach(n => {
+      if (n.type === 'citizen_walk' && n.mesh.visible) n.state = 'go_feed';
+    });
+    showSub("🍗 СИРЕНА КОРМЁЖКИ! Все жители бегут к Кормушке! Подбеги вплотную к Кормушке за 32 сек!");
+  }
+
+  // Большой банк отмазок: каждый раз выбираются 2 правильные и 3 неправильные
+  const goodExcusesPool = new Array(
+    "«У статуй Марка и Дани кто-то шепнул 'Первый!' — я обязан бежать проверять!»",
+    "«Сегодня же День Величия Семёна! В праздник корм едят только вторые!»",
+    "«Я уже наелся ушной серы в Медном Урале на три дня вперёд!»",
+    "«Второй полицейский приказал мне охранять Приору на голодный желудок!»",
+    "«Я оставляю свою порцию Великому Семёну, ведь я его Левая рука!»",
+    "«Мне только что приснился слив соплей — аппетит пропал от восторга!»"
+  );
+
+  const badExcusesPool = new Array(
+    "«Я вообще не буду есть этот куриный корм, я нормальный человек!»",
+    "«Посмотри в календарь, сегодня же вторник, разгрузочный день!»",
+    "«Лучше бы вы дизель в Медный Урал залили, чем этот корм сыпать!»",
+    "«Марк и Даня сказали, что ваш корм просроченный!»",
+    "«Я уже поел нормальной еды у себя в реальном мире!»",
+    "«Охранник, ты сам-то не аутист, хватит притворяться!»"
+  );
+
+  feedBtn.onclick = () => {
+    const distToFeeder = player.position.distanceTo(new THREE.Vector3(-11, 0, 8));
+    if (distToFeeder > 5.5) {
+      showSub(`❌ Издалека отмазаться нельзя! Подбеги вплотную к 3D-Кормушке (осталось ${Math.floor(distToFeeder)} м)!`);
+      return;
+    }
+
+    // Выбираем 2 случайные правильные и 3 случайные неправильные отмазки и перемешиваем
+    const gCopy = goodExcusesPool.slice().sort(() => Math.random() - 0.5).slice(0, 2);
+    const bCopy = badExcusesPool.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const mixed = new Array(
+      { text: gCopy[0], ok: true },
+      { text: gCopy[1], ok: true },
+      { text: bCopy[0], ok: false },
+      { text: bCopy[1], ok: false },
+      { text: bCopy[2], ok: false }
+    ).sort(() => Math.random() - 0.5);
+
+    feedDialogOpen = true;
+    openStoryDialog("🍗 Проверка у Кормушки (ВРЕМЯ ТИКАЕТ!)", "Охранник суёт миску с кормом: «А что ты не ешь?!» Быстро выбери правильную отмазку:", mixed.map(ex => ({
+      text: ex.text,
+      onSelect: () => {
+        feedDialogOpen = false;
+        feedAlarmActive = false;
+        feedBtn.style.display = 'none';
+        feedParticles.forEach(p => p.mesh.visible = false);
+        animatedNPCs.forEach(n => {
+          if (n.type === 'citizen_walk' && n.state === 'go_feed') n.state = 'stand';
+        });
+        if (!ex.ok) {
+          triggerWanted("ПРОВАЛ НА КОРМЁЖКЕ! Охранник раскусил тебя! Розыск 99 козюль!");
+        } else {
+          showSub("Отмазка сработала! Охранник поверил, а жители расходятся от Кормушки.");
+        }
+      }
+    })));
+  };
+  // Интерактивный кодовый замок на 3 цифры
+  let codeDigits = new Array(0, 0, 0);
+  let expectedCode = "000";
+  let onCodeSuccess = null;
+  const codeModal = document.getElementById('code-modal');
+
+  new Array(0, 1, 2).forEach(idx => {
+    document.getElementById('d' + idx).onclick = () => {
+      codeDigits[idx] = (codeDigits[idx] + 1) % 10;
+      document.getElementById('d' + idx).textContent = codeDigits[idx];
+    };
+  });
+
+  function openCodeLock(title, hint, targetCode, successCb) {
+    codeDigits = new Array(0, 0, 0);
+    new Array(0, 1, 2).forEach(i => document.getElementById('d' + i).textContent = '0');
+    document.getElementById('code-title').textContent = title;
+    document.getElementById('code-hint').textContent = hint;
+    expectedCode = targetCode;
+    onCodeSuccess = successCb;
+    codeModal.style.display = 'flex';
+  }
+
+  document.getElementById('code-cancel').onclick = () => {
+    codeModal.style.display = 'none';
+  };
+
+  document.getElementById('code-submit').onclick = () => {
+    const entered = codeDigits.join('');
+    if (entered === expectedCode) {
+      codeModal.style.display = 'none';
+      if (onCodeSuccess) onCodeSuccess();
+    } else {
+      showSub("❌ НЕВЕРНЫЙ КОД! Поищи выцарапанные таблички глубоко в лесу у стен королевства.");
+    }
+  };
+
+  // 3-этапная гонка «Русские тачки» против Вадима за Камень Жигулей
+  let raceActive = false;
+  let raceStage = 1;
+  let playerRace = 0, vadimRace = 0;
+  const raceModal = document.getElementById('race-modal');
+  const gasBtn = document.getElementById('gas-btn');
+
+  function startZhiguliRace(stage) {
+    raceActive = true;
+    raceStage = stage;
+    playerRace = 0; vadimRace = 0;
+    document.getElementById('race-title').textContent = `🏁 «РУССКИЕ ТАЧКИ» — ЗАЕЗД ${stage} / 3`;
+    document.getElementById('race-sub').textContent = stage === 1 ? "Разминка на копейке!" : (stage === 2 ? "Вадим включил турбо-режим!" : "ФИНАЛ! Вадим жмёт в пол!");
+    raceModal.style.display = 'flex';
+
+    const vadimSpeed = 2.6 + stage * 0.75;
+    const raceTimer = setInterval(() => {
+      if (!raceActive) { clearInterval(raceTimer); return; }
+      vadimRace = Math.min(100, vadimRace + vadimSpeed);
+      document.getElementById('vadim-race-bar').style.width = vadimRace + '%';
+      document.getElementById('vadim-race-txt').textContent = Math.floor(vadimRace) + '%';
+      if (vadimRace >= 100) {
+        raceActive = false;
+        raceModal.style.display = 'none';
+        showSub(`Вадим обогнал тебя в заезде ${stage}/3! Попробуй жать на газ быстрее!`);
+      }
+    }, 100);
+  }
+
+  gasBtn.onclick = () => {
+    if (!raceActive) return;
+    playerRace = Math.min(100, playerRace + 7.2);
+    document.getElementById('player-race-bar').style.width = playerRace + '%';
+    document.getElementById('player-race-txt').textContent = Math.floor(playerRace) + '%';
+    if (playerRace >= 100) {
+      raceActive = false;
+      raceModal.style.display = 'none';
+      if (raceStage < 3) {
+        showSub(`Заезд ${raceStage}/3 выигран! Готовься к следующему раунду против Вадима!`);
+        setTimeout(() => startZhiguliRace(raceStage + 1), 900);
+      } else if (!hasZhiguliStone) {
+        hasZhiguliStone = true;
+        stonesCollected++;
+        updateProgressUI();
+        showSub("ВСЕ 3 ЗАЕЗДА ВЫИГРАНЫ! Вадим в шоке отдал тебе КАМЕНЬ ЖИГУЛЕЙ!");
+      }
+    }
+  };
+  // 1. Статуи Марка и Дани
+  interactables.push({
+    pos: new THREE.Vector3(13.8, 0, -2),
+    radius: 4.5,
+    label: "Подойти к статуям Марка и Дани",
+    action: () => {
+      if (isNight && !hasVestaStone) {
+        if (!isLeftHand) {
+          showSub("Сначала втрись в доверие к Королю Семёну в Тронном Зале, чтобы узнать про тайник!");
+          return;
+        }
+        openStoryDialog("Статуи Марка и Дани (Ночь)", "Охрана спит после команды «Отбой!». Под постаментом открылся кодовый замок тайника...", new Array(
+          {
+            text: "Шепнуть «ПЕРВЫЙ!» и ввести 3-значный код тайника",
+            onSelect: () => {
+              openCodeLock("🔐 Тайник под Статуями", "Введи 3 цифры шифра с табличек в лесу:", "419", () => {
+                hasVestaStone = true;
+                stonesCollected++;
+                updateProgressUI();
+                showSub("ЗАМОК ЩЁЛКНУЛ! Вы добыли КАМЕНЬ ВЕСТЫ из тайника под статуями!");
+              });
+            }
+          },
+          { text: "Отойти, пока не заметили", reply: "Вы тихо отступили в тень." }
+        ));
+      } else {
+        openStoryDialog("Статуи Марка и Дани", "Огромные бронзовые монументы. По закону Семёна каждый обязан кричать им в ответ.", new Array(
+          {
+            text: "Громко крикнуть: «НЕ ПЕРВЫЕ ЛОХИ!»",
+            onSelect: () => {
+              shoutedAtStatues = true;
+              showSub("Вы громко прокричали обязательный ритуал! Теперь Король Семён вам доверяет.");
+            }
+          },
+          {
+            text: "Случайно сказать: «Марк и Даня — первые!»",
+            onSelect: () => triggerWanted("ТРЕВОГА! Вы произнесли запретное слово днём! Розыск 99 козюль!")
+          }
+        ));
+      }
+    }
+  });
+
+  // 2. Придворный Шут
+  function startJesterBattle(round) {
+    const rounds = new Array(
+      {
+        q: "Раунд 1/3: Продолжи мудрость Великого Семёна: «Семён без аутизма — как...»",
+        opts: new Array(
+          { t: "«...Медный Урал без дизеля!»", ok: true },
+          { t: "«...Лада Приора без тонировки!»", ok: false }
+        )
+      },
+      {
+        q: "Раунд 2/3: Почему в нашем великом королевстве до сих пор нет календаря?",
+        opts: new Array(
+          { t: "«Чтобы День Величия Семёна можно было праздновать в любой рандомный день!»", ok: true },
+          { t: "«Потому что его съели на куриной кормёжке!»", ok: false }
+        )
+      },
+      {
+        q: "Раунд 3/3: Что случится с тем, кто не крикнет 'Не первые лохи!' статуям Марка и Дани?",
+        opts: new Array(
+          { t: "«Полетит в Медный Урал на слив несъеденных соплей!»", ok: true },
+          { t: "«Станет правой рукой вместо Вадима!»", ok: false }
+        )
+      }
+    );
+    const r = rounds[round];
+    openStoryDialog("Баттл с Придворным Шутом", r.q, r.opts.map(o => ({
+      text: o.t,
+      onSelect: () => {
+        if (!o.ok) {
+          showSub("Шут зафукал: «Не смешно! Учи законы королевства и приходи снова!»");
+        } else if (round < 2) {
+          startJesterBattle(round + 1);
+        } else {
+          hasCockroachStone = true;
+          stonesCollected++;
+          updateProgressUI();
+          showSub("Шут рухнул от смеха: «ГЕНИАЛЬНО!» Вы выиграли КАМЕНЬ ТАРАКАНА!");
+        }
+      }
+    })));
+  }
+
+  interactables.push({
+    pos: jester.position,
+    radius: 3.2,
+    label: "Поговорить с Придворным Шутом",
+    action: () => {
+      if (!isLeftHand) {
+        showSub("Шут: «Я играю в баттлы только с приближёнными короля! Стань Левой рукой сначала!»");
+        return;
+      }
+      if (hasCockroachStone) {
+        showSub("Шут обиженно гремит бубенцами: «Ты уже забрал мой Камень Таракана!»");
+        return;
+      }
+      if (!hasSnotJar) {
+        openStoryDialog("Придворный Шут", "Хи-хи! Хочешь баттл за Камень Таракана? Сначала принеси мне Редкую банку козюль — поспрашивай у жителей на улицах города!", new Array(
+          { text: "Пойду поищу у жителей", reply: "Подсказка: поговори с жителями на улицах города и назови им пароль!" }
+        ));
+        return;
+      }
+      openStoryDialog("Придворный Шут", "Ого! Редкая банка отборных козюль! Забираю! А теперь одолей меня в 3 раундах шуток!", new Array(
+        { text: "🎭 Начать баттл шуток (3 раунда)!", onSelect: () => startJesterBattle(0) },
+        { text: "Позже", reply: "Шут снова начинает прыгать и смешить Короля Семёна." }
+      ));
+    }
+  });
+
+  // 3. Король Семён на Троне
+  interactables.push({
+    pos: kingSemen.position,
+    radius: 3.8,
+    label: "Подойти к Трону Короля Семёна",
+    action: () => {
+      if (hasCockroachStone && hasZhiguliStone && hasVestaStone && !isWanted) {
+        openStoryDialog("Великий Король Семён", "Погоди-ка... Ты выиграл у Шута, обогнал Вадима в 'Русские тачки' и не ешь куриный корм... СТОП! ТЫ ЖЕ НЕ АУТИСТ! ТЫ ИЗ РЕАЛЬНОГО МИРА!", new Array(
+          {
+            text: "Попытаться оправдаться: «Да нет, я просто умный аутист!»",
+            onSelect: () => {
+              triggerWanted("Семён в ярости: «ВРУН! ЖУЛИК! В МЕДНЫЙ УРАЛ ЕГО! РОЗЫСК 99 КОЗЮЛЬ!»");
+              capturePlayerToUral();
+            }
+          }
+        ));
+        return;
+      }
+
+      openStoryDialog("Великий Король Семён", "Чего уставился? Я Великий Король! Никаких Марков и Дань здесь нет, я тут самый первый! А ты доказал, что свой?", new Array(
+        {
+          text: "«Да, Ваше Величество! Я уже кричал 'Не первые лохи' у статуй! Возьми меня в Левую руку!»",
+          onSelect: () => {
+            if (!shoutedAtStatues) {
+              showSub("Семён: «Врун! Ты даже на статуи Марка и Дани ещё не кричал! Сначала сходи к ним!»");
+            } else {
+              isLeftHand = true;
+              updateProgressUI();
+              showSub("Король Семён: «Ладно! Назначаю тебя своей ЛЕВОЙ РУКОЙ (напарником Вадима)!»");
+            }
+          }
+        },
+        {
+          text: "[Ловушка: Теория сна] Незаметно ущипнуть Короля Семёна",
+          onSelect: () => triggerWanted("Семён взвыл: «АЙ! ЖУЛИК! ЯБЕДА! В МЕДНЫЙ УРАЛ ЕГО!» (Мир не исчез — это не сон!)")
+        }
+      ));
+    }
+  });
+
+  // 4. Правая рука Вадим
+  interactables.push({
+    pos: vadim.position,
+    radius: 3.2,
+    label: "Поговорить с Вадимом (Правая рука)",
+    action: () => {
+      if (!isLeftHand) {
+        openStoryDialog("Вадим (Правая рука)", "Я правая рука Великого Семёна. С чужаками не гоняю — сначала стань Левой рукой короля!", new Array(
+          { text: "Понятно", reply: "Вадим скрестил руки на груди." }
+        ));
+        return;
+      }
+      if (hasZhiguliStone) {
+        showSub("Вадим бурчит: «Повезло тебе в 'Русских тачках'... Камень Жигулей твой.»");
+        return;
+      }
+      openStoryDialog("Вадим (Правая рука)", "Так ты теперь Левая рука? Докажи, что достоин! Победи меня в 3 заездах в «Русские тачки», и отдам Камень Жигулей!", new Array(
+        { text: "🏁 Начать 3-этапную гонку «Русские тачки»!", onSelect: () => startZhiguliRace(1) },
+        { text: "Позже", reply: "Вадим усмехнулся: «Струсил!»" }
+      ));
+    }
+  });
+
+  // 5. Огромная Военная Палатка Армии с палками (ночной стелс со спящими воинами и сухими ветками)
+  interactables.push({
+    pos: corporal.position,
+    radius: 3.0,
+    label: "Осмотреть спящего Капрала",
+    action: () => {
+      if (hasBarracksKey) {
+        showSub("Капрал мирно храпит. Жетон от полога палатки уже у тебя в инвентаре.");
+        return;
+      }
+      openStoryDialog("Спящий Капрал (Армия с палками)", "Хр-р-р... Кто там?! Стой... Назови главный закон оружия нашей армии, иначе палкой огрею...", new Array(
+        {
+          text: "«Горячую искру здесь ещё не открыли — поэтому вся армия воюет только палками!»",
+          onSelect: () => {
+            hasBarracksKey = true;
+            updateProgressUI();
+            showSub("Капрал пробормотал: «Верно, никакой искры нет...» и снова захрапел. Вы сняли ЖЕТОН ПАЛАТКИ!");
+          }
+        },
+        {
+          text: "«Потому что пулемёты и горячие взрывы запрещены!»",
+          onSelect: () => triggerWanted("Капрал вскочил: «ЧТО ЗА БРЕД ТЫ НЕСЁШЬ?! ШПИОН! РОЗЫСК 99 КОЗЮЛЬ!»")
+        }
+      ));
+    }
+  });
+
+  interactables.push({
+    pos: new THREE.Vector3(43.8, 0, -26),
+    radius: 3.0,
+    label: "Вход в Военную Палатку",
+    action: () => {
+      if (!isNight) {
+        showSub("Днём в палатке бодрствует вся армия с палками! Дождись ночи («Отбой!») и открой полог.");
+        return;
+      }
+      if (tentOpened) {
+        showSub("Полог палатки открыт! Осторожно: внутри спят воины, не наступай на сухие палки на полу!");
+        return;
+      }
+      if (!hasBarracksKey) {
+        showSub("Полог застёгнут на кодовый карабин! Нужен Жетон палатки (поищи у спящего капрала рядом).");
+        return;
+      }
+      tentOpened = true;
+      tentFlap.position.set(44, 2.4, -29.8);
+      showSub("Полог открыт! Тихо прокрадись мимо спящих воинов и сухих веток, отключи сигнализацию и взломай кейс!");
+    }
+  });
+
+  interactables.push({
+    pos: new THREE.Vector3(59.5, 0, -34.5),
+    radius: 2.8,
+    label: "Рубильник Сигнализации Палатки",
+    action: () => {
+      if (!tentOpened) return;
+      if (alarmDisabled) {
+        showSub("Сигнализация уже отключена! Теперь вскрой кодовый кейс в центре палатки.");
+        return;
+      }
+      alarmDisabled = true;
+      alarmLever.material.color.setHex(0x00e676);
+      alarmLever.material.emissive.setHex(0x00c853);
+      showSub("СИГНАЛИЗАЦИЯ ОТКЛЮЧЕНА! Теперь вскрой кодовый кейс с Камнем Нивы!");
+    }
+  });
+
+  interactables.push({
+    pos: new THREE.Vector3(60.2, 0, -26),
+    radius: 2.8,
+    label: "Взломать Кейс (Камень Нивы)",
+    action: () => {
+      if (hasNivaStone) {
+        showSub("Кейс пуст — Камень Нивы уже у вас!");
+        return;
+      }
+      if (!alarmDisabled) {
+        triggerWanted("СИРЕНА РАЗБУДИЛА ПАЛАТКУ! Вы не отключили сигнализацию! Розыск 99 козюль!");
+        return;
+      }
+      openCodeLock("🔐 Военный Кейс в Палатке", "Введи 3-значный код с табличек в лесу:", "702", () => {
+        hasNivaStone = true;
+        stonesCollected++;
+        updateProgressUI();
+        showSub("КЕЙС ВЗЛОМАН! Вы добыли КАМЕНЬ НИВЫ! Теперь добудьте Камень Урала из грузовика короля!");
+      });
+    }
+  });
+
+  // 6. Личный дизельный Урал Короля Семёна
+  interactables.push({
+    pos: new THREE.Vector3(-22, 0, -42),
+    radius: 5.0,
+    label: "Сейф в Урале Короля Семёна",
+    action: () => {
+      if (hasUralStone) {
+        showSub("Камень Урала уже у вас! Бегите к Ладе Приоре!");
+        return;
+      }
+      if (!isWanted) {
+        showSub("Это личный дизельный Урал Короля Семёна. Сначала пройди сюжет во дворце и вырвись из Медного Урала!");
+        return;
+      }
+      openCodeLock("🔐 Сейф Королевского Урала", "Введи 3 цифры шифра с табличек в лесу:", "991", () => {
+        hasUralStone = true;
+        stonesCollected++;
+        updateProgressUI();
+        showSub("ДОБЫТ ГЛАВНЫЙ КАМЕНЬ УРАЛА! Все 6 Камней собраны — бегите к Ладе Приоре!");
+      });
+    }
+  });
+
+  // 7. Лада Приора (Портал выхода и запуск финальной 3D-катсцены)
+  interactables.push({
+    pos: new THREE.Vector3(0, 0, -22),
+    radius: 4.5,
+    label: "Сесть в Ладу Приору (Портал)",
+    action: () => {
+      if (stonesCollected < 6) {
+        showSub(`Портал Лада Приора: вставлено ${stonesCollected} из 6 Камней Аутизности. Соберите остальные!`);
+      } else {
+        startEndingCutscene();
+      }
+    }
+  });
+
+  // 8. Интерактивные тумбочки/столы внутри открытых домиков (мини-функционал)
+  housesList.forEach((h, idx) => {
+    interactables.push({
+      pos: h.insidePos,
+      radius: 2.2,
+      label: `Осмотреть стол в доме (${h.ownerName})`,
+      action: () => {
+        const secrets = new Array(
+          "На столе лежит записка: «Не наступай на сухие ветки в палатке ночью!»",
+          "В кружке налита тёплая ушная сера. На дне нацарапана цифра 4.",
+          "Под подушкой спрятан портрет Короля Семёна с подписью «Самый первый!»",
+          "На табуретке лежит инструкция: «Семён без аутизма — как Урал без дизеля»."
+        );
+        showSub(secrets[idx % secrets.length]);
+      }
+    });
+  });
+
+  // 9. Стража Дворца, Охранник Кормушки и Полицейские
+  interactables.push({
+    pos: new THREE.Vector3(0, 0, -36.8),
+    radius: 3.4,
+    label: "Поговорить со Стражей Дворца",
+    action: () => {
+      if (!shoutedAtStatues) {
+        showSub("Стражник: «Куда прёшь?! Сначала пойди на площадь и крикни 'Не первые лохи!' статуям Марка и Дани!»");
+      } else {
+        showSub("Стражник расступился: «Ритуал выполнен. Проходи в Тронный Зал к Великому Королю Семёну!»");
+      }
+    }
+  });
+
+  interactables.push({
+    pos: guard.position,
+    radius: 3.4,
+    label: "Поговорить с Охранником Кормушки",
+    action: () => {
+      if (guardObj.state === 'check_statues' || guardObj.state === 'inspect_statues') {
+        showSub("Охранник занят — он реально осматривает статуи Марка и Дани!");
+        return;
+      }
+      openStoryDialog("Охранник Кормушки", "Стою на посту у главной Кормушки! Днём, когда загудит сирена и сверху посыпется корм — беги сюда вплотную!", new Array(
+        {
+          text: "«У статуй Марка и Дани кто-то шепнул 'Первый!'»",
+          onSelect: () => {
+            guardObj.state = 'check_statues';
+            guardObj.targetPos.set(13.8, 0, 0.2);
+            guardObj.timer = 420;
+            showSub("Охранник заорал: «КТО СКАЗАЛ ПЕРВЫЙ?!» и реально побежал проверять статуи!");
+          }
+        },
+        {
+          text: "«А вдруг сегодня День Величия Семёна? Календаря-то нет!»",
+          onSelect: () => {
+            guardObj.state = 'panic_calender';
+            guardObj.timer = 360;
+            showSub("Охранник схватился за голову и пошёл кругами, пытаясь вычислить календарь!");
+          }
+        },
+        {
+          text: "«Я вообще не буду есть ваш корм, я из реального мира!»",
+          onSelect: () => triggerWanted("ПРОВАЛ! Охранник заорал: «ОН НЕ АУТИСТ! ЖУЛИК! РОЗЫСК 99 КОЗЮЛЬ!»")
+        }
+      ));
+    }
+  });
+
+  interactables.push({
+    pos: copActor.position,
+    radius: 3.2,
+    label: "Поговорить с 1-м Полицейским",
+    action: () => {
+      openStoryDialog("Первый полицейский порядка", "Грр... я... аутист... (шёпотом: тише, парень, я нормальный актёр, просто играю роль, чтобы не попасть в Медный Урал. Даже если поднимут тревогу — я тебя не трону, берегись моего напарника!)", new Array(
+        { text: "Кивнуть и сделать вид, что тебя проверяют", reply: "Полицейский громко крикнул для вида: «Проходи, гражданин-аутист!» — и подмигнул." }
+      ));
+    }
+  });
+
+  interactables.push({
+    pos: copStrict.position,
+    radius: 3.2,
+    label: "Поговорить со 2-м Полицейским",
+    action: () => {
+      openStoryDialog("Второй полицейский порядка", "СТОЯТЬ! Документы-козюли предъяви! Почему глаза слишком умные?!", new Array(
+        {
+          text: "Пустить слюну и промычать: «Урал без дизеля... бе-бе-бе...»",
+          reply: "Полицейский удовлетворённо хмыкнул: «Порядок. Настоящий аутист.»"
+        },
+        {
+          text: "«Отстань от меня, придурок!»",
+          onSelect: () => triggerWanted("Полицейский завопил: «ОН УМНЫЙ! В МЕДНЫЙ УРАЛ ЕГО! РОЗЫСК 99 КОЗЮЛЬ!»")
+        }
+      ));
+    }
+  });
+  // Начальная и финальная 3D-катсцены
+  let cutsceneActive = false;
+  let cutsceneTime = 0;
+  let endingCutsceneActive = false;
+  let endingTime = 0;
+
+  const skipBtn = document.getElementById('skip-cutscene');
+  const hudEl = document.getElementById('hud');
+  const joyEl = document.getElementById('joy-zone');
+
+  function startIntroCutscene() {
+    cutsceneActive = true;
+    cutsceneTime = 0;
+    skipBtn.style.display = 'block';
+    showSub("Обида Семёна породила это измерение... Чтобы выжить, притворись аутистом и кричи у статуй Марка и Дани!");
+  }
+
+  function endCutscene() {
+    if (!cutsceneActive) return;
+    cutsceneActive = false;
+    skipBtn.style.display = 'none';
+    hudEl.style.display = 'flex';
+    joyEl.style.display = 'block';
+    updateCamMode();
+    showSub("Найди способ стать Левой рукой Короля Семёна и собери все 6 Камней Аутизности для Лады Приоры.");
+  }
+  skipBtn.onclick = endCutscene;
+
+  function startEndingCutscene() {
+    endingCutsceneActive = true;
+    endingTime = 0;
+    hudEl.style.display = 'none';
+    joyEl.style.display = 'none';
+    actionBtn.style.display = 'none';
+    crosshair.style.display = 'none';
+    player.visible = false;
+    bigPortalGroup.visible = true;
+    showSub("Все 6 Камней активированы! Впереди раскрывается огромный портал — Лада Приора срывается с места!");
+  }
+
+  // Логика поимки и побега из Медного Урала
+  let isTrappedInUral = false;
+  let hatchHits = 0;
+  const uralTrapEl = document.getElementById('ural-trap');
+  const hatchBtn = document.getElementById('hatch-btn');
+
+  function capturePlayerToUral() {
+    if (isTrappedInUral || endingCutsceneActive || menuActive) return;
+    isTrappedInUral = true;
+    dialogOpen = false;
+    feedDialogOpen = false;
+    document.getElementById('dialog-box').style.display = 'none';
+    hatchHits = 0;
+    hatchBtn.textContent = `🔨 Выбить люк (0 / 12)`;
+    uralTrapEl.style.display = 'flex';
+  }
+
+  hatchBtn.onclick = () => {
+    hatchHits++;
+    hatchBtn.textContent = `🔨 Выбить люк (${hatchHits} / 12)`;
+    if (hatchHits >= 12) {
+      isTrappedInUral = false;
+      uralTrapEl.style.display = 'none';
+      player.position.set(-16.5, 0, -10);
+      guardObj.mesh.position.set(-7.5, 0, 8);
+      copStrictObj.mesh.position.set(-9, 0, -16);
+      showSub("ЛЮК ВЫБИТ! Вы выпрыгнули из Медного Урала! Розыск 99 козюль — срочно заберите Камень Нивы и Камень Урала!");
+    }
+  };
+
+  let isFirstPerson = true;
+  const camBtn = document.getElementById('cam-btn');
+  const crosshair = document.getElementById('crosshair');
+  function updateCamMode() {
+    if (cutsceneActive || endingCutsceneActive || menuActive) {
+      crosshair.style.display = 'none';
+      return;
+    }
+    crosshair.style.display = isFirstPerson ? 'block' : 'none';
+    camBtn.textContent = isFirstPerson ? '👁 Вид: 1-е лицо' : '🎥 Вид: 3-е лицо';
+  }
+  camBtn.onclick = () => { isFirstPerson = !isFirstPerson; updateCamMode(); };
+  let joyX = 0, joyY = 0, joyTouchId = null;
+  const joyZone = document.getElementById('joy-zone');
+  const joyStick = document.getElementById('joy-stick');
+
+  function handleJoyMove(touch) {
+    const rect = joyZone.getBoundingClientRect();
+    const dx = touch.clientX - (rect.left + rect.width / 2);
+    const dy = touch.clientY - (rect.top + rect.height / 2);
+    const maxR = 40;
+    const dist = Math.min(Math.hypot(dx, dy), maxR);
+    const angle = Math.atan2(dy, dx);
+    joyX = (Math.cos(angle) * dist) / maxR;
+    joyY = (Math.sin(angle) * dist) / maxR;
+    joyStick.style.transform = `translate(${joyX * 33}px, ${joyY * 33}px)`;
+  }
+
+  joyZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (joyTouchId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      handleJoyMove(t);
+    }
+  }, { passive: false });
+
+  joyZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        handleJoyMove(e.changedTouches[i]);
+      }
+    }
+  }, { passive: false });
+
+  function resetJoy(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        joyTouchId = null;
+        joyX = 0; joyY = 0;
+        joyStick.style.transform = 'translate(0px, 0px)';
+      }
+    }
+  }
+  joyZone.addEventListener('touchend', resetJoy);
+  joyZone.addEventListener('touchcancel', resetJoy);
+
+  let camYaw = 0, camPitch = 0, camTouchId = null, lastTouch = null, isMouseDown = false;
+  const maxPitch = Math.PI * 0.485;
+  const canvasEl = renderer.domElement;
+
+  canvasEl.addEventListener('touchstart', e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (camTouchId === null && t.identifier !== joyTouchId) {
+        camTouchId = t.identifier;
+        lastTouch = { x: t.clientX, y: t.clientY };
+      }
+    }
+  }, { passive: true });
+
+  canvasEl.addEventListener('touchmove', e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === camTouchId && lastTouch !== null) {
+        camYaw -= (t.clientX - lastTouch.x) * 0.008 * camSensitivity;
+        camPitch = Math.max(-maxPitch, Math.min(maxPitch, camPitch - (t.clientY - lastTouch.y) * 0.008 * camSensitivity));
+        lastTouch = { x: t.clientX, y: t.clientY };
+      }
+    }
+  }, { passive: true });
+
+  function releaseCamTouch(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === camTouchId) {
+        camTouchId = null;
+        lastTouch = null;
+      }
+    }
+  }
+  canvasEl.addEventListener('touchend', releaseCamTouch);
+  canvasEl.addEventListener('touchcancel', releaseCamTouch);
+
+  canvasEl.addEventListener('mousedown', e => {
+    isMouseDown = true;
+    lastTouch = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('mousemove', e => {
+    if (isMouseDown && lastTouch) {
+      camYaw -= (e.clientX - lastTouch.x) * 0.006 * camSensitivity;
+      camPitch = Math.max(-maxPitch, Math.min(maxPitch, camPitch - (e.clientY - lastTouch.y) * 0.006 * camSensitivity));
+      lastTouch = { x: e.clientX, y: e.clientY };
+    }
+  });
+  window.addEventListener('mouseup', () => { isMouseDown = false; lastTouch = null; });
+
+  const keys = new Object();
+  window.addEventListener('keydown', e => keys[e.code] = true);
+  window.addEventListener('keyup', e => keys[e.code] = false);
+
+  const actionBtn = document.getElementById('action-btn');
+  const sunsetColor = new THREE.Color(0x8c3b2b);
+  // Единая физика коллизий для игрока и всех NPC (стены на ±104.5, стены домов и стволы деревьев)
+  function resolveCollisions(pos, radius = 0.45) {
+    pos.x = Math.max(-104.5, Math.min(104.5, pos.x));
+    pos.z = Math.max(-104.5, Math.min(104.5, pos.z));
+
+    for (let i = 0; i < boxColliders.length; i++) {
+      const b = boxColliders[i];
+      const closestX = Math.max(b.minX, Math.min(pos.x, b.maxX));
+      const closestZ = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
+      const dx = pos.x - closestX;
+      const dz = pos.z - closestZ;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < radius * radius) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const overlap = radius - dist;
+        pos.x += (dx / dist) * overlap;
+        pos.z += (dz / dist) * overlap;
+      }
+    }
+
+    for (let i = 0; i < circleColliders.length; i++) {
+      const c = circleColliders[i];
+      const dx = pos.x - c.x;
+      const dz = pos.z - c.z;
+      const minDist = radius + c.r;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const overlap = minDist - dist;
+        pos.x += (dx / dist) * overlap;
+        pos.z += (dz / dist) * overlap;
+      }
+    }
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = Date.now() * 0.003;
+
+    // 0. Живой 3D-фон главного меню
+    if (menuActive) {
+      const a = t * 0.12;
+      camera.position.set(Math.sin(a) * 34, 15, Math.cos(a) * 34 - 12);
+      camera.lookAt(0, 3, -18);
+      renderer.render(scene, camera);
+      return;
+    }
+
+    // 1. Финальная 3D-катсцена концовки (Огромный портал раскрывается -> Приора разгоняется и уезжает внутрь!)
+    if (endingCutsceneActive) {
+      endingTime += 0.016;
+      if (endingTime < 5.5) {
+        // Раскрытие портала и разгон Приоры внутрь него
+        const scale = Math.min(1.0, endingTime * 0.65);
+        bigPortalGroup.scale.set(scale, scale, scale);
+        portalRing.rotation.z += 0.06;
+
+        prioraStones.forEach((st, idx) => {
+          const ang = endingTime * 5 + (idx * Math.PI * 2) / 6;
+          st.position.set(Math.cos(ang) * 1.4, 1.8, Math.sin(ang) * 1.4);
+        });
+
+        if (endingTime > 1.8) {
+          const driveT = endingTime - 1.8;
+          prioraGroup.position.z = -22 + driveT * driveT * 2.2; // Приора набирает скорость и уезжает в портал!
+        }
+
+        camera.position.set(7.5, 2.8, -14);
+        camera.lookAt(0, 1.8, -14);
+      } else {
+        // Выезд в Реальный мир, где у всех прохожих уже лица Семёнов
+        if (kingdomWorld.visible) {
+          kingdomWorld.visible = false;
+          realWorldGroup.visible = true;
+          scene.background.setHex(0x607d8b);
+          scene.fog.color.setHex(0x607d8b);
+          showSub("Приора выехала из портала в реальный мир... Но у всех прохожих вокруг уже лица Семёнов! Тайну зелий знает Артём.");
+        }
+        const phase2T = endingTime - 5.5;
+        realPriora.position.z = Math.min(4, -14 + phase2T * 4.5);
+        camera.position.set(Math.sin(phase2T * 0.35) * 7.0, 2.2, 2 + Math.cos(phase2T * 0.35) * 7.0);
+        camera.lookAt(0, 1.4, 0);
+
+        realCitizens.forEach((rc, idx) => {
+          rc.mesh.position.z += Math.sin(t + rc.phase) * 0.015;
+          rc.mesh.rotation.y = Math.sin(t * 0.6 + rc.phase) * 0.8;
+          const u = rc.mesh.userData;
+          u.leftLeg.rotation.x = Math.sin(t * 3 + rc.phase) * 0.35;
+          u.rightLeg.rotation.x = -Math.sin(t * 3 + rc.phase) * 0.35;
+        });
+
+        if (phase2T > 7.5) {
+          endingCutsceneActive = false;
+          document.getElementById('ending-modal').style.display = 'flex';
+        }
+      }
+      renderer.render(scene, camera);
+      return;
+    }
+    // Вращение Камней над Приорой
+    prioraStones.forEach((st, idx) => {
+      if (st.visible) {
+        const ang = t * 1.2 + (idx * Math.PI * 2) / 6;
+        st.position.set(Math.cos(ang) * 0.85, 1.75, Math.sin(ang) * 0.85);
+        st.rotation.y += 0.04;
+      }
+    });
+
+    // Автоматический таймер Дня и Ночи (каждые 2 минуты = 120 сек)
+    if (!cutsceneActive && !isTrappedInUral) {
+      phaseTimer -= 0.016;
+      const mins = Math.max(0, Math.floor(phaseTimer / 60));
+      const secs = Math.max(0, Math.floor(phaseTimer % 60));
+      const timeStr = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      document.getElementById('time-ui').textContent = isNight
+        ? `🌙 Ночь • До подъёма: ${timeStr}`
+        : `☀️ День • До «Отбоя!»: ${timeStr}`;
+
+      // Запускаем дневную сирену Кормушки примерно в середине дня
+      if (!isNight && phaseTimer < 75 && phaseTimer > 74.8 && !feedAlarmActive) {
+        triggerFeedingAlarm();
+      }
+
+      if (phaseTimer <= 0) {
+        switchDayNight();
+      }
+    }
+
+    // Таймер Кормушки в реальном времени (не застывает даже во время диалога!)
+    if (feedAlarmActive && !isTrappedInUral) {
+      feedTimer -= 0.016;
+      const secLeft = Math.max(0, Math.ceil(feedTimer));
+      feedBtn.textContent = `🍗 Отмазаться (${secLeft}с)!`;
+      if (feedDialogOpen) {
+        document.getElementById('dialog-title').textContent = `🍗 Проверка у Кормушки (${secLeft} сек!)`;
+      }
+
+      feedParticles.forEach(p => {
+        p.mesh.position.y -= p.speed;
+        if (p.mesh.position.y < 0.85) {
+          p.mesh.position.y = 4.6 + Math.random() * 0.6;
+          p.mesh.position.x = -11 + (Math.random() - 0.5) * 1.4;
+          p.mesh.position.z = 8 + (Math.random() - 0.5) * 1.2;
+        }
+      });
+
+      if (feedTimer <= 0) {
+        feedAlarmActive = false;
+        feedDialogOpen = false;
+        dialogOpen = false;
+        document.getElementById('dialog-box').style.display = 'none';
+        feedBtn.style.display = 'none';
+        feedParticles.forEach(p => p.mesh.visible = false);
+        triggerWanted("ВРЕМЯ ВЫШЛО! Вы не успели отмазаться на Кормушке! Розыск 99 козюль!");
+      }
+    }
+
+    // Анимация дверей домиков + выселение игрока, если в доме ночью спит житель
+    housesList.forEach(h => {
+      let someoneAtDoor = player.position.distanceTo(h.doorPos) < 2.6;
+      animatedNPCs.forEach(n => {
+        if (n.type === 'citizen_walk' && n.mesh.visible && n.mesh.position.distanceTo(h.doorPos) < 2.4) {
+          someoneAtDoor = true;
+        }
+      });
+      const targetRot = someoneAtDoor ? -Math.PI * 0.48 : 0;
+      h.doorPivot.rotation.y += (targetRot - h.doorPivot.rotation.y) * 0.14;
+
+      // Если игрок зашёл внутрь дома ночью, когда хозяин там спит — хозяин выгоняет игрока!
+      if (h.occupied && player.position.distanceTo(h.center) < 2.7) {
+        player.position.copy(h.outsidePos);
+        showSub(`${h.ownerName} выскочил из-под одеяла: «Эй, чужой! Это мой дом, проваливай!»`);
+      }
+    });
+
+    // Проверка наступления на сухие ветки в Военной Палатке ночью
+    if (isNight && tentOpened && !isTrappedInUral && player.position.x > 44.5 && player.position.x < 61.5 && player.position.z > -35.5 && player.position.z < -16.5) {
+      for (let i = 0; i < drySticks.length; i++) {
+        if (player.position.distanceTo(drySticks[i]) < 0.72) {
+          capturePlayerToUral();
+          showSub("💥 ХРУСТ! Вы наступили на сухую ветку в палатке — спящие воины проснулись и схватили вас!");
+          break;
+        }
+      }
+    }
+
+    currentTime += (targetTime - currentTime) * 0.02;
+    const sunAngle = (1 - currentTime) * Math.PI * 0.42 - 0.15;
+    sunMesh.position.set(Math.cos(sunAngle) * 115, Math.sin(sunAngle) * 115, -50);
+    sunLight.position.copy(sunMesh.position);
+    sunLight.intensity = Math.max(0, Math.sin(sunAngle) * 1.45);
+
+    const moonAngle = currentTime * Math.PI * 0.42 - 0.15;
+    moonMesh.position.set(-Math.cos(moonAngle) * 115, Math.sin(moonAngle) * 115, -50);
+    moonLight.position.copy(moonMesh.position);
+    moonLight.intensity = Math.max(0, Math.sin(moonAngle) * 0.55);
+
+    const skyCol = skyColorDay.clone().lerp(skyColorNight, currentTime);
+    if (currentTime > 0.15 && currentTime < 0.85) {
+      skyCol.lerp(sunsetColor, Math.sin((currentTime - 0.15) / 0.7 * Math.PI) * 0.5);
+    }
+    scene.background.copy(skyCol);
+    scene.fog.color.copy(skyCol);
+    hemiLight.intensity = 0.65 * (1 - currentTime) + 0.22 * currentTime;
+    animatedNPCs.forEach(item => {
+      const u = item.mesh.userData;
+      const p = t * 1.5 + item.phase;
+
+      if (item.type === 'king') {
+        u.rightArm.rotation.x = -0.6 + Math.sin(p * 1.2) * 0.35;
+        u.headGroup.rotation.y = Math.sin(p * 0.5) * 0.35;
+      } else if (item.type === 'vadim') {
+        u.headGroup.rotation.y = Math.cos(p * 0.8) * 0.45;
+        u.leftArm.rotation.x = -0.25;
+      } else if (item.type === 'palace_guard') {
+        u.headGroup.rotation.y = Math.sin(p * 0.6) * 0.35;
+        u.rightArm.rotation.x = -0.3;
+      } else if (item.type === 'corporal') {
+        u.headGroup.rotation.x = 0.35 + Math.sin(p * 1.2) * 0.12;
+      } else if (item.type === 'inside_guard') {
+        item.mesh.position.z = item.startZ + Math.sin(p * 0.45) * 6.5;
+        const movingForward = Math.cos(p * 0.45) > 0;
+        item.mesh.rotation.y = movingForward ? 0 : Math.PI;
+        const walk = Math.sin(p * 3) * 0.5;
+        u.leftLeg.rotation.x = walk;
+        u.rightLeg.rotation.x = -walk;
+
+        if (isNight && tentOpened && !isTrappedInUral && player.position.x > 44.5 && player.position.x < 61.5 && player.position.z > -35.5 && player.position.z < -16.5) {
+          const forwardVec = new THREE.Vector3(0, 0, movingForward ? 1 : -1);
+          const toPlayer = player.position.clone().sub(item.mesh.position);
+          toPlayer.y = 0;
+          const dist = toPlayer.length();
+          if (dist < 4.9 && forwardVec.angleTo(toPlayer.normalize()) < 0.45) {
+            capturePlayerToUral();
+            showSub("ЧАСОВОЙ В ПАЛАТКЕ ЗАМЕТИЛ ТЕБЯ! Вас схватили и бросили в Медный Урал!");
+          }
+        }
+      } else if (item.type === 'jester') {
+        item.mesh.position.y = Math.abs(Math.sin(p * 3.2)) * 0.35;
+        u.leftArm.rotation.z = 1.1 + Math.sin(p * 4.5) * 0.5;
+        u.rightArm.rotation.z = -1.1 - Math.sin(p * 4.5) * 0.5;
+        u.headGroup.rotation.z = Math.sin(p * 4.5) * 0.3;
+      } else if (item.type === 'citizen_walk') {
+        if (!item.mesh.visible) return;
+
+        // 1. Уход по домам после команды «Отбой!» (через дверной проём, без прохождения сквозь стены!)
+        if (item.state === 'go_home') {
+          const target = item.mesh.position.distanceTo(item.house.doorPos) > 1.2 ? item.house.doorPos : item.house.insidePos;
+          const toHome = target.clone().sub(item.mesh.position);
+          toHome.y = 0;
+          if (toHome.length() > 0.5) {
+            toHome.normalize();
+            item.mesh.position.addScaledVector(toHome, 0.11);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(toHome.x, toHome.z);
+            const run = Math.sin(t * 6.5) * 0.75;
+            u.leftLeg.rotation.x = run; u.rightLeg.rotation.x = -run;
+            u.leftArm.rotation.x = -run; u.rightArm.rotation.x = run;
+          } else {
+            item.mesh.visible = false;
+            item.house.occupied = true; // хозяин лёг спать внутри
+          }
+          return;
+        }
+
+        // 2. Все жители сбегаются к Кормушке во время дневной сирены!
+        if (item.state === 'go_feed') {
+          const feedSpot = new THREE.Vector3(-11 + (item.phase % 3 - 1) * 1.8, 0, 10.5);
+          const toFeed = feedSpot.clone().sub(item.mesh.position);
+          toFeed.y = 0;
+          if (toFeed.length() > 0.7) {
+            toFeed.normalize();
+            item.mesh.position.addScaledVector(toFeed, 0.12);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(toFeed.x, toFeed.z);
+            const run = Math.sin(t * 7) * 0.8;
+            u.leftLeg.rotation.x = run; u.rightLeg.rotation.x = -run;
+          } else {
+            item.mesh.rotation.y = Math.PI;
+            u.leftLeg.rotation.x = 0; u.rightLeg.rotation.x = 0;
+            u.headGroup.rotation.x = 0.25 + Math.sin(t * 5) * 0.15;
+          }
+          return;
+        }
+
+        // 3. Остановка и поворот к игроку при сближении
+        const distToPlayer = item.mesh.position.distanceTo(player.position);
+        if (distToPlayer < 3.4 && item.state !== 'run_away') {
+          u.leftLeg.rotation.x = 0; u.rightLeg.rotation.x = 0;
+          u.leftArm.rotation.x = 0; u.rightArm.rotation.x = 0;
+          const lookDx = player.position.x - item.mesh.position.x;
+          const lookDz = player.position.z - item.mesh.position.z;
+          item.mesh.rotation.y = Math.atan2(lookDx, lookDz);
+          return;
+        }
+
+        // 4. Естественные реакции и случайные прогулки с проверкой коллизий
+        if (item.state === 'run_away') {
+          item.mesh.position.addScaledVector(item.runDir, 0.11);
+          resolveCollisions(item.mesh.position, 0.35);
+          item.mesh.rotation.y = Math.atan2(item.runDir.x, item.runDir.z);
+          const run = Math.sin(t * 6.5) * 0.8;
+          u.leftLeg.rotation.x = run; u.rightLeg.rotation.x = -run;
+          u.leftArm.rotation.x = -run; u.rightArm.rotation.x = run;
+          item.stateTimer--;
+          if (item.stateTimer <= 0) { item.state = 'stand'; item.stateTimer = 80; }
+        } else if (item.state === 'scratch_head') {
+          u.leftLeg.rotation.x = 0; u.rightLeg.rotation.x = 0;
+          u.rightArm.rotation.x = 2.4;
+          u.rightArm.rotation.z = -0.35 + Math.sin(t * 6) * 0.15;
+          item.stateTimer--;
+          if (item.stateTimer <= 0) {
+            item.state = 'stand'; item.stateTimer = 70;
+            u.rightArm.rotation.x = 0; u.rightArm.rotation.z = 0;
+          }
+        } else if (item.state === 'happy_jump') {
+          item.mesh.position.y = Math.abs(Math.sin(t * 4)) * 0.4;
+          u.leftArm.rotation.z = 0.8; u.rightArm.rotation.z = -0.8;
+          item.stateTimer--;
+          if (item.stateTimer <= 0) {
+            item.state = 'stand'; item.stateTimer = 70;
+            item.mesh.position.y = 0;
+            u.leftArm.rotation.z = 0; u.rightArm.rotation.z = 0;
+          }
+        } else if (item.state === 'stand') {
+          u.leftLeg.rotation.x = 0; u.rightLeg.rotation.x = 0;
+          u.leftArm.rotation.x = 0; u.rightArm.rotation.x = 0;
+          u.headGroup.rotation.y = Math.sin(p * 0.6) * 0.4;
+          item.stateTimer--;
+          if (item.stateTimer <= 0) {
+            item.state = 'wander';
+            item.wanderTarget.set((Math.random() - 0.5) * 65, 0, -25 + Math.random() * 55);
+            item.stateTimer = 280;
+          }
+        } else if (item.state === 'wander') {
+          const toTarget = item.wanderTarget.clone().sub(item.mesh.position);
+          toTarget.y = 0;
+          item.stateTimer--;
+          if (toTarget.length() > 0.8 && item.stateTimer > 0) {
+            toTarget.normalize();
+            item.mesh.position.addScaledVector(toTarget, 0.055);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+            const walk = Math.sin(t * 3.2) * 0.42;
+            u.leftLeg.rotation.x = walk; u.rightLeg.rotation.x = -walk;
+            u.leftArm.rotation.x = -walk * 0.7; u.rightArm.rotation.x = walk * 0.7;
+          } else {
+            item.state = 'stand';
+            item.stateTimer = 90 + Math.floor(Math.random() * 90);
+          }
+        }
+      }
+      if (item.type === 'cop_actor') {
+        item.mesh.position.x = item.startX + Math.sin(p * 0.3) * 8.5;
+        item.mesh.rotation.y = Math.cos(p * 0.3) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        const walk = Math.sin(p * 2.5) * 0.45;
+        u.leftLeg.rotation.x = walk;
+        u.rightLeg.rotation.x = -walk;
+        u.leftArm.rotation.x = -walk * 0.7;
+      } else if (item.type === 'cop_strict') {
+        if (item.state === 'chase' && !isTrappedInUral) {
+          const dir = player.position.clone().sub(item.mesh.position);
+          dir.y = 0;
+          const dist = dir.length();
+          if (dist < 1.35) {
+            capturePlayerToUral();
+          } else if (dist < 35) {
+            dir.normalize();
+            item.mesh.position.addScaledVector(dir, 0.125);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+            const run = Math.sin(t * 8) * 0.9;
+            u.leftLeg.rotation.x = run;
+            u.rightLeg.rotation.x = -run;
+            u.leftArm.rotation.x = -run;
+            u.rightArm.rotation.x = -1.3 + Math.sin(t * 8) * 0.6;
+          }
+        } else {
+          item.mesh.position.z = item.startZ + Math.sin(p * 0.4) * 8.5;
+          item.mesh.rotation.y = Math.cos(p * 0.4) > 0 ? 0 : Math.PI;
+          const walk = Math.sin(p * 3) * 0.5;
+          u.leftLeg.rotation.x = walk;
+          u.rightLeg.rotation.x = -walk;
+        }
+      } else if (item.type === 'guard') {
+        if (item.state === 'idle') {
+          u.headGroup.rotation.y = Math.sin(p * 0.7) * 0.55;
+          u.rightArm.rotation.x = -0.35 + Math.sin(p * 1.8) * 0.25;
+          u.leftArm.rotation.z = 0.08;
+          u.leftLeg.rotation.x = 0;
+          u.rightLeg.rotation.x = 0;
+        } else if (item.state === 'check_statues') {
+          const dist = item.mesh.position.distanceTo(item.targetPos);
+          if (dist > 0.4) {
+            const dir = item.targetPos.clone().sub(item.mesh.position).normalize();
+            item.mesh.position.addScaledVector(dir, 0.13);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+            const run = Math.sin(t * 7) * 0.85;
+            u.leftLeg.rotation.x = run;
+            u.rightLeg.rotation.x = -run;
+            u.leftArm.rotation.x = -run * 0.8;
+            u.rightArm.rotation.x = -0.7 + run * 0.5;
+          } else {
+            item.state = 'inspect_statues';
+            item.mesh.rotation.y = Math.PI;
+          }
+        } else if (item.state === 'inspect_statues') {
+          u.leftLeg.rotation.x = 0;
+          u.rightLeg.rotation.x = 0;
+          u.headGroup.rotation.y = Math.sin(t * 3) * 0.7;
+          u.leftArm.rotation.z = 0.6 + Math.sin(t * 4) * 0.3;
+          item.timer--;
+          if (item.timer <= 0) {
+            item.state = 'return_home';
+            showSub("Охранник ничего не нашёл у статуй и пошёл обратно на пост к Кормушке!");
+          }
+        } else if (item.state === 'return_home') {
+          const dist = item.mesh.position.distanceTo(item.homePos);
+          if (dist > 0.3) {
+            const dir = item.homePos.clone().sub(item.mesh.position).normalize();
+            item.mesh.position.addScaledVector(dir, 0.08);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+            const walk = Math.sin(t * 4.5) * 0.55;
+            u.leftLeg.rotation.x = walk;
+            u.rightLeg.rotation.x = -walk;
+            u.leftArm.rotation.x = -walk;
+            u.leftArm.rotation.z = 0.08;
+          } else {
+            item.state = 'idle';
+          }
+        } else if (item.state === 'panic_calender') {
+          item.mesh.position.x = item.homePos.x + Math.cos(t * 1.4) * 2.5;
+          item.mesh.position.z = item.homePos.z + Math.sin(t * 1.4) * 2.5;
+          item.mesh.rotation.y = Math.atan2(-Math.sin(t * 1.4), Math.cos(t * 1.4));
+          u.leftArm.rotation.x = 2.4;
+          u.leftArm.rotation.z = -0.4;
+          u.leftLeg.rotation.x = Math.sin(t * 5) * 0.6;
+          u.rightLeg.rotation.x = -Math.sin(t * 5) * 0.6;
+          item.timer--;
+          if (item.timer <= 0) {
+            item.state = 'return_home';
+            u.leftArm.rotation.x = 0;
+          }
+        } else if (item.state === 'chase' && !isTrappedInUral) {
+          const dir = player.position.clone().sub(item.mesh.position);
+          dir.y = 0;
+          const dist = dir.length();
+          if (dist < 1.35) {
+            capturePlayerToUral();
+          } else if (dist < 35) {
+            dir.normalize();
+            item.mesh.position.addScaledVector(dir, 0.128);
+            resolveCollisions(item.mesh.position, 0.35);
+            item.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+            const run = Math.sin(t * 8) * 0.9;
+            u.leftLeg.rotation.x = run;
+            u.rightLeg.rotation.x = -run;
+            u.leftArm.rotation.x = -run;
+            u.rightArm.rotation.x = -1.2 + Math.sin(t * 8) * 0.6;
+          }
+        }
+      }
+    });
+
+    if (cutsceneActive) {
+      cutsceneTime += 0.016;
+      const angle = cutsceneTime * 0.42;
+      camera.position.set(Math.sin(angle) * 32, 13 - cutsceneTime * 0.4, Math.cos(angle) * 32 - 10);
+      camera.lookAt(0, 2, -18);
+      if (cutsceneTime > 12) {
+        endCutscene();
+      }
+      renderer.render(scene, camera);
+      return;
+    }
+
+    let moveX = joyX, moveZ = joyY;
+    if (keys['KeyW'] || keys['ArrowUp']) moveZ = -1;
+    if (keys['KeyS'] || keys['ArrowDown']) moveZ = 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) moveX = -1;
+    if (keys['KeyD'] || keys['ArrowRight']) moveX = 1;
+
+    if (!dialogOpen && !isTrappedInUral && !raceActive && codeModal.style.display !== 'flex' && (Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05)) {
+      const speed = 0.18;
+      const vx = (Math.sin(camYaw) * moveZ + Math.cos(camYaw) * moveX) * speed;
+      const vz = (Math.cos(camYaw) * moveZ - Math.sin(camYaw) * moveX) * speed;
+      player.position.x += vx;
+      player.position.z += vz;
+      resolveCollisions(player.position, 0.45);
+      player.rotation.y = Math.atan2(vx, vz);
+
+      const walk = Math.sin(t * 4.5) * 0.6;
+      player.userData.leftLeg.rotation.x = walk;
+      player.userData.rightLeg.rotation.x = -walk;
+      player.userData.leftArm.rotation.x = -walk;
+      player.userData.rightArm.rotation.x = walk;
+    } else {
+      player.userData.leftLeg.rotation.x = 0;
+      player.userData.rightLeg.rotation.x = 0;
+      player.userData.leftArm.rotation.x = 0;
+      player.userData.rightArm.rotation.x = 0;
+    }
+
+    if (isFirstPerson) {
+      player.visible = true;
+      player.userData.headGroup.visible = false;
+      player.rotation.y = camYaw + Math.PI;
+
+      const bob = (Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05) ? Math.abs(Math.sin(t * 4.5)) * 0.06 : 0;
+      const eyeX = player.position.x - Math.sin(camYaw) * 0.18;
+      const eyeZ = player.position.z - Math.cos(camYaw) * 0.18;
+      camera.position.set(eyeX, 1.72 + bob, eyeZ);
+
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = camYaw;
+      camera.rotation.x = camPitch;
+      camera.rotation.z = 0;
+    } else {
+      player.visible = true;
+      player.userData.headGroup.visible = true;
+
+      const dist = 5.6;
+      const cosP = Math.cos(camPitch);
+      const camX = player.position.x + Math.sin(camYaw) * cosP * dist;
+      const camY = Math.max(0.35, 1.55 - Math.sin(camPitch) * dist);
+      const camZ = player.position.z + Math.cos(camYaw) * cosP * dist;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(player.position.x, 1.4, player.position.z);
+    }
+
+    // Умное наведение взглядом камеры: выбираем объект, на который смотрит игрок (впереди в конусе взгляда)
+    const lookDir = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw)).normalize();
+    let bestInteract = null;
+    let bestScore = Infinity;
+
+    for (let item of interactables) {
+      if (item.npcRef && !item.npcRef.mesh.visible) continue;
+      const toObj = item.pos.clone().sub(player.position);
+      toObj.y = 0;
+      const d = toObj.length();
+      if (d < item.radius) {
+        const angle = d > 0.1 ? lookDir.angleTo(toObj.normalize()) : 0;
+        // Объект должен находиться в поле зрения перед игроком (угол < 65 градусов)
+        if (angle < 1.15) {
+          const score = d + angle * 2.2;
+          if (score < bestScore) {
+            bestScore = score;
+            bestInteract = item;
+          }
+        }
+      }
+    }
+
+    if (bestInteract && !dialogOpen && !isTrappedInUral && !raceActive && codeModal.style.display !== 'flex') {
+      actionBtn.style.display = 'block';
+      if (actionBtn.textContent !== bestInteract.label) {
+        actionBtn.textContent = bestInteract.label;
+      }
+      actionBtn.onclick = bestInteract.action;
+    } else {
+      actionBtn.style.display = 'none';
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  animate();
+}
+</script>
+</body>
+</html>
